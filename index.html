@@ -4,27 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>JK 格裙生成器</title>
-<meta name="claude:search" content="一个随机生成 JK 制服百褶格裙花纹的小工具。点一下就织出一条新的格裙，带诗意的名字，可以换配色、编辑色序、调褶数和裙长，再收进衣柜或生成图片保存。界面像一张布料吊牌加一排挂着的格裙，类似格裙图鉴、tartan 生成器。">
+<meta name="claude:search" content="一个随机生成 JK 制服百褶格裙花纹的小工具，界面支持中文、日本語、English。点一下就织出一条新的格裙并起名，可以换配色、编辑色序、调褶数和裙长，收进衣柜，下载图片、无缝布样和 JSON。界面像布料吊牌加一排挂着的格裙，类似格裙图鉴、tartan 生成器。">
+<meta name="description" content="JK plaid skirt generator: weave random pleated plaid skirts, edit the sett, save a closet, download images, seamless swatches and JSON. 中文 / 日本語 / English.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=ZCOOL+QingKe+HuangYou&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+QingKe+HuangYou&family=Zen+Maru+Gothic:wght@700&display=swap" rel="stylesheet">
+<script>try{var l=localStorage.getItem('jkskirt.lang');if(!l){var n=(navigator.language||'').toLowerCase();l=n.indexOf('ja')===0?'ja':n.indexOf('zh')===0?'zh':'en'}document.documentElement.lang={zh:'zh-CN',ja:'ja',en:'en'}[l]||'zh-CN'}catch(e){}</script>
 <style>
 /* VOICE 日常、俏皮：像在逛格裙图鉴
    IDEA 布料店的吊牌 + 衣柜里一排排叠着的裙摆（就像那张“借图”）
    PICTURE 一条大大的百褶格裙，斜纹织法实时织出，随控件变化
    COLOUR 白底，页面主色跟着当前裙子的底色走；按钮用格裙酒红
-   TYPE 站酷庆科黄油体做名字和标题 + 系统黑体
+   TYPE 站酷庆科黄油体（日文用 Zen Maru Gothic）+ 系统黑体
    LAYOUT 电脑：左边大裙子，右边控件；手机：标题、裙子、控件依次往下 */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#141318);--ink:light-dark(#1c1a24,#f1eff5);--mute:light-dark(#625e6e,#aaa5b6);--line:light-dark(#e3e0ea,#302d38);--soft:light-dark(#f6f4f9,#1d1b23);--hot:light-dark(#b3263e,#ff7088);--hotink:light-dark(#fff,#1a0b10);--cur:#cfe3e6}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 "PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+html:lang(ja) body{font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","Meiryo",system-ui,sans-serif}
+html:lang(en) body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
-.disp{font-family:"ZCOOL QingKe HuangYou","PingFang SC",sans-serif;font-weight:400}
+.disp{font-family:"ZCOOL QingKe HuangYou","Zen Maru Gothic","PingFang SC",sans-serif;font-weight:400}
+html:lang(ja) .disp{font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;font-weight:700}
 button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+a{color:inherit}
+button:focus-visible,input:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -32,15 +38,22 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-of
 
 <style>
 .top{background:color-mix(in srgb,var(--cur) 30%,var(--bg));transition:background .4s}
-.top .wrap{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px}
-h1{font-size:clamp(34px,5vw,50px);line-height:1.05;letter-spacing:-.01em;margin:0}
-.top p{margin:0;color:var(--ink);max-width:36em}
+.top .wrap{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr) auto;align-items:end;gap:8px 28px}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.top p{margin:0;max-width:38em}
 kbd{white-space:nowrap;font:inherit;font-size:13px;border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);border-bottom-width:2px;border-radius:5px;padding:0 6px}
+.lang{display:flex;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:999px;overflow:hidden;align-self:start}
+.lang button{border:0;background:none;min-height:40px;padding:0 14px;font-size:14px}
+.lang button+button{border-left:1px solid color-mix(in srgb,var(--ink) 25%,transparent)}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(max-width:820px){.top .wrap{grid-template-columns:minmax(0,1fr) auto}.top p{grid-column:1/-1;grid-row:2}}
+@media(max-width:600px){.top .wrap{grid-template-columns:minmax(0,1fr)}.lang{grid-row:1;justify-self:end}h1{grid-row:2;font-size:30px}.top p{grid-row:3}}
 </style>
 <header class="band top">
   <div class="wrap">
-    <h1 class="disp">JK 格裙生成器</h1>
-    <p>随机织一条百褶格裙：换配色、改色序、调褶数和裙长，喜欢就收进衣柜。按 <kbd>空格</kbd> 再来一条。</p>
+    <h1 class="disp" data-i="title">JK 格裙生成器</h1>
+    <p><span data-i="lede1"></span> <kbd data-i="space"></kbd> <span data-i="lede2"></span></p>
+    <div class="lang" id="lang" role="group" aria-label="Language"><button data-l="zh" lang="zh-CN">中文</button><button data-l="ja" lang="ja">日本語</button><button data-l="en" lang="en">EN</button></div>
   </div>
 </header>
 
@@ -49,14 +62,14 @@ kbd{white-space:nowrap;font:inherit;font-size:13px;border:1px solid color-mix(in
 .stage{position:relative;border-radius:18px;background:color-mix(in srgb,var(--cur) 22%,var(--bg));overflow:hidden;transition:background .4s}
 .fig{position:relative;height:clamp(400px,68vh,660px)}
 .fig canvas{position:absolute;inset:0;width:100%;height:100%}
-.tag{position:absolute;left:14px;top:14px;background:var(--bg);color:var(--ink);border-radius:10px 10px 10px 10px;padding:12px 16px 12px 30px;box-shadow:0 2px 0 color-mix(in srgb,var(--ink) 18%,transparent);max-width:calc(100% - 28px)}
+.tag{position:absolute;left:14px;top:14px;background:var(--bg);color:var(--ink);border-radius:10px;padding:12px 16px 12px 30px;box-shadow:0 2px 0 color-mix(in srgb,var(--ink) 18%,transparent);max-width:calc(100% - 28px)}
 .tag::before{content:"";position:absolute;left:11px;top:50%;width:9px;height:9px;margin-top:-5px;border-radius:50%;background:color-mix(in srgb,var(--cur) 40%,var(--bg));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ink) 35%,transparent)}
-.tag b{display:block;font-size:clamp(28px,4vw,38px);line-height:1.05}
-.tag small{display:block;font-size:13px;color:var(--mute);margin-top:4px;white-space:nowrap}
+.tag b{display:block;font-size:clamp(26px,3.6vw,36px);line-height:1.1;overflow-wrap:anywhere}
+.tag small{display:block;font-size:13px;color:var(--mute);margin-top:4px}
 .dots{display:flex;gap:4px;margin-top:8px}
 .dots i{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
-.btn{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg)}
+.btn{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-size:15px}
 .btn:hover{border-color:var(--ink)}
 .btn:active{transform:translateY(1px)}
 .btn.go{background:var(--hot);color:var(--hotink);border-color:var(--hot);font-weight:700;padding:0 22px}
@@ -64,27 +77,27 @@ kbd{white-space:nowrap;font:inherit;font-size:13px;border:1px solid color-mix(in
 </style>
 <main class="band" style="padding-top:20px">
 <div class="wrap work">
-  <section class="stage" id="stage" aria-label="格裙预览">
+  <section class="stage" id="stage">
     <div class="fig" id="fig">
-      <canvas id="cv"></canvas>
-      <div class="tag"><b class="disp" id="tagName">雾见</b><small id="tagMeta"></small><div class="dots" id="tagDots"></div></div>
+      <canvas id="cv" role="img"></canvas>
+      <div class="tag"><b class="disp" id="tagName"></b><small id="tagMeta"></small><div class="dots" id="tagDots"></div></div>
     </div>
     <div class="acts">
-      <button class="btn go" id="bRand">随机一条</button>
-      <button class="btn" id="bSett">同配色换格子</button>
-      <button class="btn" id="bUndo" disabled>上一条</button>
-      <button class="btn" id="bSave">收进衣柜</button>
-      <button class="btn" id="bImg">生成图片</button>
+      <button class="btn go" id="bRand" data-i="rand"></button>
+      <button class="btn" id="bSett" data-i="sett2"></button>
+      <button class="btn" id="bUndo" data-i="undo" disabled></button>
+      <button class="btn" id="bSave" data-i="save"></button>
     </div>
   </section>
 
 <style>
 .panel{display:grid;gap:18px}
 .grp h2{font-size:15px;font-weight:700;margin:0 0 8px}
+.grp h2 span{font-weight:400;color:var(--mute);font-size:13px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 input[type=text]{font:inherit;font-size:16px;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);flex:1 1 10em}
 .pals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.pal{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 6px;min-height:44px;font-size:13px;text-align:center}
+.pal{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 6px;min-height:44px;font-size:13px;text-align:center;line-height:1.25}
 .pal span{display:flex;height:12px;border-radius:3px;overflow:hidden;margin-bottom:5px}
 .pal span i{flex:1}
 .pal[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
@@ -99,38 +112,49 @@ input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;ba
 input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:var(--bg);border:3px solid var(--hot)}
 input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--bg);border:3px solid var(--hot)}
-.knobs{display:grid;grid-template-columns:5.2em minmax(0,1fr) 3.4em;gap:6px 10px;align-items:center;font-size:15px}
+.knobs{display:grid;grid-template-columns:6.4em minmax(0,1fr) 4.6em;gap:6px 10px;align-items:center;font-size:15px}
 .knobs output{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{flex:1;min-height:40px;border:0;background:var(--bg);font-size:14px}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .chk{display:flex;gap:8px;align-items:center;min-height:40px}
-.chk input{width:20px;height:20px;accent-color:var(--hot)}
-.small{font-size:13px;color:var(--mute);margin:6px 0 0}
+.chk input{width:20px;height:20px;accent-color:var(--hot);flex:none}
+.dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.dl .btn{padding:0 10px;font-size:14px;line-height:1.2;text-align:center}
+.small{font-size:13px;color:var(--mute);margin:8px 0 0}
 </style>
-  <section class="panel" aria-label="调整">
+  <section class="panel">
     <div class="grp">
-      <h2>名字</h2>
-      <div class="row"><input type="text" id="nm" maxlength="10" aria-label="裙子名字"><button class="btn" id="bName">换个名字</button></div>
+      <h2 data-i="hName"></h2>
+      <div class="row"><input type="text" id="nm" maxlength="24"><button class="btn" id="bName" data-i="newName"></button></div>
     </div>
     <div class="grp">
-      <h2>配色</h2>
+      <h2 data-i="hPal"></h2>
       <div class="pals" id="pals"></div>
     </div>
     <div class="grp">
-      <h2>色序 <span style="font-weight:400;color:var(--mute);font-size:13px">（半个循环，会自动镜像成对称格）</span></h2>
+      <h2><b data-i="hSett"></b> <span data-i="settNote"></span></h2>
       <div class="sett" id="sett"></div>
-      <div class="row" style="margin-top:8px"><button class="btn" id="bAdd">加一条线</button><button class="btn" id="bCopy">复制色序</button></div>
+      <div class="row" style="margin-top:8px"><button class="btn" id="bAdd" data-i="add"></button><button class="btn" id="bCopy" data-i="copy"></button></div>
     </div>
     <div class="grp">
-      <h2>版型</h2>
+      <h2 data-i="hCut"></h2>
       <div class="knobs">
-        <label for="pl">褶数</label><input type="range" id="pl" min="12" max="32" step="2"><output id="plO"></output>
-        <label for="sc">格子大小</label><input type="range" id="sc" min="0.5" max="1.8" step="0.05"><output id="scO"></output>
-        <span>裙长</span><div class="seg" id="len" role="group" aria-label="裙长"></div><span></span>
+        <label for="pl" data-i="pleats"></label><input type="range" id="pl" min="12" max="32" step="2"><output id="plO"></output>
+        <label for="sc" data-i="scale"></label><input type="range" id="sc" min="0.5" max="1.8" step="0.05"><output id="scO"></output>
+        <span data-i="len"></span><div class="seg" id="len" role="group"></div><span></span>
       </div>
-      <label class="chk"><input type="checkbox" id="tw">斜纹织法（关掉是平纹，格子更糊一点）</label>
+      <label class="chk"><input type="checkbox" id="tw"><span data-i="twill"></span></label>
+    </div>
+    <div class="grp">
+      <h2 data-i="hDl"></h2>
+      <div class="dl">
+        <button class="btn" id="dImg" data-i="dImg"></button>
+        <button class="btn" id="dTile" data-i="dTile"></button>
+        <button class="btn" id="dJson" data-i="dJson"></button>
+      </div>
+      <p class="small" data-i="dlNote"></p>
     </div>
   </section>
 </div>
@@ -139,60 +163,127 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 <style>
 .closet{border-top:1px solid var(--line)}
 .closet h2{font-size:clamp(28px,3.4vw,38px);line-height:1.05;margin:0}
-.chead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:6px 20px;margin-bottom:16px}
-.chead p{margin:0;color:var(--mute);font-size:14px}
+.chead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px 20px;margin-bottom:16px}
+.chead p{margin:4px 0 0;color:var(--mute);font-size:14px}
 .rack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 4px}
-.hang{position:relative;height:78px;margin-top:-10px;border:0;padding:0;background:none;display:block;width:100%;border-radius:6px;overflow:hidden;box-shadow:0 -3px 6px rgba(0,0,0,.18)}
-.hang canvas{position:absolute;inset:0;width:100%;height:100%}
-.hang b{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:clamp(22px,3vw,32px);color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 2px 4px rgba(0,0,0,.6);pointer-events:none}
-.hang .x{position:absolute;right:6px;top:16px;width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:20px;line-height:36px;text-align:center;opacity:0}
-.hang:hover .x,.hang:focus-within .x{opacity:1}
-@media (hover:none){.hang .x{opacity:.8}}
+.hang{position:relative;height:78px;margin-top:-10px;display:block;width:100%;border-radius:6px;overflow:hidden;box-shadow:0 -3px 6px rgba(0,0,0,.18);cursor:pointer}
 .rack .hang:nth-child(-n+2){margin-top:0}
+.hang canvas{position:absolute;inset:0;width:100%;height:100%}
+.hang b{position:absolute;left:48px;right:48px;top:50%;transform:translateY(-50%);text-align:center;font-size:clamp(20px,2.8vw,30px);line-height:1.1;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 2px 4px rgba(0,0,0,.6);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hang .x{position:absolute;right:6px;top:16px;width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:20px;line-height:36px;text-align:center;opacity:0}
+.hang:hover .x,.hang:focus-within .x,.hang:focus .x{opacity:1}
+@media (hover:none){.hang .x{opacity:.8}}
 .empty{grid-column:1/-1;padding:28px;text-align:center;color:var(--mute);background:var(--soft);border-radius:12px}
+.foot{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+.foot .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px}
 </style>
 <section class="band closet">
   <div class="wrap">
-    <div class="chead"><h2 class="disp">我的衣柜</h2><p id="cNote">先挂了几条示例。点一下换上，点 × 拿掉，衣柜存在这个浏览器里。</p></div>
+    <div class="chead">
+      <div><h2 class="disp" data-i="hCloset"></h2><p id="cNote"></p></div>
+      <div class="row"><button class="btn" id="cExp" data-i="cExp"></button><button class="btn" id="cImp" data-i="cImp"></button><input type="file" id="cFile" accept=".json,application/json" hidden></div>
+    </div>
     <div class="rack" id="rack"></div>
   </div>
 </section>
+<footer class="band foot">
+  <div class="wrap"><span data-i="foot"></span><a href="https://github.com/Shinonome-Laboratory/jk-skirt-generator">GitHub · Shinonome-Laboratory/jk-skirt-generator</a></div>
+</footer>
 
 <style>
 .dlg{position:fixed;inset:0;background:rgba(10,8,14,.72);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
 .dlg.on{display:flex}
 .card{background:var(--bg);border-radius:16px;padding:14px;max-width:440px;width:100%;max-height:100%;overflow:auto;text-align:center}
-.card img{width:100%;border-radius:10px;display:block}
+.card img{width:100%;border-radius:10px;display:block;image-rendering:auto}
 .card p{margin:10px 0;font-size:14px;color:var(--mute)}
-.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,120px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;transition:transform .25s,visibility .25s;visibility:hidden;z-index:10}
+.card .row{justify-content:center}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,120px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;transition:transform .25s,visibility .25s;visibility:hidden;z-index:10;max-width:calc(100% - 32px)}
 .toast.on{transform:translate(-50%,0);visibility:visible}
 @media(max-width:820px){.work{grid-template-columns:minmax(0,1fr)}.fig{height:clamp(340px,58vh,480px)}}
-@media(max-width:600px){.pals{grid-template-columns:repeat(4,minmax(0,1fr))}.rack{grid-template-columns:minmax(0,1fr)}.rack .hang:nth-child(2){margin-top:-10px}.acts .btn{flex:1 1 auto}.tag{padding:10px 12px 10px 26px}}
+@media(max-width:600px){.rack{grid-template-columns:minmax(0,1fr)}.rack .hang:nth-child(2){margin-top:-10px}.acts .btn{flex:1 1 auto}.tag{padding:10px 12px 10px 26px}.dl{grid-template-columns:minmax(0,1fr)}}
 </style>
-<div class="dlg" id="dlg" role="dialog" aria-label="图片"><div class="card"><img id="dImg" alt="生成的格裙图片"><p>长按或右键图片即可保存。</p><button class="btn go" id="dClose">好的</button></div></div>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true"><div class="card"><img id="dPic" alt=""><p data-i="dlgNote"></p><div class="row"><a class="btn go" id="dDl" data-i="download"></a><button class="btn" id="dClose" data-i="close"></button></div></div></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
 {
-const PAL={
-  '奶青':['#cfe3e6','#f6f1e6','#7fa9b8','#e8c9a0','#ffffff'],
-  '藏青':['#1f2a44','#3e5279','#8a98b8','#f2efe6','#c9a14a'],
-  '酒红':['#6e1526','#33101a','#b3344a','#f1e7dc','#1b1b28'],
-  '樱粉':['#f2b8c4','#fbe8ea','#d9788f','#ffffff','#8c5a6b'],
-  '抹茶':['#a9c9a4','#eef3e4','#5f8a63','#fbfaf3','#d8b26a'],
-  '焦糖':['#c98a4b','#f3e3cc','#7a4a2a','#fff8ee','#3d2b22'],
-  '雾紫':['#b9b2d6','#eceaf5','#6e6597','#ffffff','#e7c6d8'],
-  '灰调':['#7d838c','#c9ccd1','#3e434b','#f3f3f1','#a3343c']
+/* ---------- 文案 ---------- */
+const LS=['zh','ja','en'];
+const T={
+  title:['JK 格裙生成器','JK チェックスカートメーカー','JK Plaid Skirt Generator'],
+  lede1:['随机织一条百褶格裙：换配色、改色序、调褶数和裙长，喜欢就收进衣柜。按','ランダムにプリーツのチェックスカートを織ります。配色・セット・プリーツ・丈を調整して、気に入ったらクローゼットへ。','Weave a random pleated plaid skirt, then tweak the palette, sett, pleats and length and keep the ones you like. Press'],
+  space:['空格','スペース','Space'],
+  lede2:['再来一条。','でもう一枚。','for another.'],
+  rand:['随机一条','ランダム','Random'],
+  sett2:['同配色换格子','同じ配色で柄替え','New plaid, same colours'],
+  undo:['上一条','戻る','Undo'],
+  save:['收进衣柜','クローゼットへ','Save to closet'],
+  hName:['名字','名前','Name'],
+  newName:['换个名字','名前を変える','New name'],
+  hPal:['配色','配色','Palette'],
+  hSett:['色序','セット','Sett'],
+  settNote:['（半个循环，会自动镜像成对称格）','（半セット。自動でミラーして左右対称に）','(half sett, mirrored into a symmetric plaid)'],
+  add:['加一条线','ラインを追加','Add stripe'],
+  copy:['复制色序','セットをコピー','Copy sett'],
+  hCut:['版型','型','Cut'],
+  pleats:['褶数','プリーツ','Pleats'],
+  scale:['格子大小','柄の大きさ','Plaid scale'],
+  len:['裙长','丈','Length'],
+  twill:['斜纹织法（关掉是平纹，格子更糊一点）','綾織り（オフで平織り。柄が少しぼやけます）','Twill weave (off = plain weave, softer checks)'],
+  hDl:['下载','ダウンロード','Download'],
+  dImg:['图片 PNG','画像 PNG','Image PNG'],
+  dTile:['无缝布样 PNG','生地タイル PNG','Seamless swatch PNG'],
+  dJson:['这条裙子 JSON','このスカート JSON','This skirt JSON'],
+  dlNote:['图片带名字和尺寸；布样是可无缝平铺的贴图，可当壁纸或材质；JSON 能在别的设备导入衣柜。','画像には名前とサイズ入り。生地タイルは継ぎ目なく並べられるテクスチャで、壁紙や素材に使えます。JSON は別の端末のクローゼットに読み込めます。','The image carries the name and size. The swatch tiles seamlessly, for wallpapers or textures. JSON can be imported into a closet on another device.'],
+  hCloset:['我的衣柜','マイクローゼット','My closet'],
+  cSeed:['先挂了几条示例。点一下换上，点 × 拿掉，衣柜存在这个浏览器里。','サンプルを何枚か掛けています。タップで着替え、× で外します。クローゼットはこのブラウザに保存されます。','A few samples are hanging here. Tap one to put it on, × to take it off. The closet lives in this browser.'],
+  cNote:['点一下换上，点 × 拿掉，衣柜存在这个浏览器里。','タップで着替え、× で外します。クローゼットはこのブラウザに保存されます。','Tap one to put it on, × to take it off. The closet lives in this browser.'],
+  cExp:['导出衣柜','クローゼットを書き出す','Export closet'],
+  cImp:['导入 JSON','JSON を読み込む','Import JSON'],
+  empty:['衣柜空空的。织到喜欢的就点“收进衣柜”。','クローゼットは空です。気に入ったら「クローゼットへ」。','Your closet is empty. Hit “Save to closet” when you like one.'],
+  dlgNote:['也可以长按或右键图片保存。','画像の長押し・右クリックでも保存できます。','You can also long-press or right-click the image to save it.'],
+  download:['下载','ダウンロード','Download'],
+  close:['关闭','閉じる','Close'],
+  foot:['配色和名字都是随机组合的原创内容，与任何品牌款式无关。','配色と名前はランダムに組み合わせたオリジナルで、特定ブランドの柄とは関係ありません。','Palettes and names are original random combinations, not tied to any brand’s designs.'],
+  untitled:['无名格裙','名無しスカート','Untitled skirt'],
+  copied:['色序已复制','セットをコピーしました','Sett copied'],
+  saved:['「{n}」收进衣柜了','「{n}」をクローゼットに入れました','Saved “{n}”'],
+  imported:['导入了 {n} 条','{n} 枚読み込みました','Imported {n}'],
+  impErr:['这个文件读不了','読み込めないファイルです','Couldn’t read that file'],
+  colour:['第 {n} 条颜色','{n} 本目の色','Stripe {n} colour'],
+  width:['第 {n} 条线数','{n} 本目の本数','Stripe {n} threads'],
+  del:['删除第 {n} 条','{n} 本目を削除','Remove stripe {n}'],
+  wear:['换上 {n}','{n} に着替える','Put on {n}'],
+  off:['拿掉 {n}','{n} を外す','Remove {n}'],
+  lenAria:['裙长','丈','Length'],
+  pic:['格裙预览','スカートのプレビュー','Skirt preview']
 };
-const A=['雾','晴','初','晚','汽水','白桃','薄荷','焦糖','乌龙','柚子','栗子','可可','琥珀','月光','海风','晨','落日','葡萄','奶霜','樱桃','雨','枫','蓝莓','杏','柑橘','苔','银河','夏夜','冬','云'];
-const B=['物语','日和','信笺','汐','序曲','见','诗','航线','车站','放课后','书签','风铃','校门','星期三','操场','走廊','回信','小径','晴天','手帐','汽笛','屿'];
+const META=[(l,p,n)=>`裙长 ${l}cm · ${p} 褶 · ${n} 色线`,(l,p,n)=>`丈 ${l}cm · ${p} プリーツ · ${n} 色`,(l,p,n)=>`${l} cm · ${p} pleats · ${n} colours`];
+const PLW=[n=>n+' 褶',n=>n+' 本',n=>String(n)];
+const PAL={
+  milk:{n:['奶青','ミルクブルー','Milk blue'],c:['#cfe3e6','#f6f1e6','#7fa9b8','#e8c9a0','#ffffff']},
+  navy:{n:['藏青','紺','Navy'],c:['#1f2a44','#3e5279','#8a98b8','#f2efe6','#c9a14a']},
+  wine:{n:['酒红','ワインレッド','Wine'],c:['#6e1526','#33101a','#b3344a','#f1e7dc','#1b1b28']},
+  sakura:{n:['樱粉','桜ピンク','Sakura'],c:['#f2b8c4','#fbe8ea','#d9788f','#ffffff','#8c5a6b']},
+  matcha:{n:['抹茶','抹茶','Matcha'],c:['#a9c9a4','#eef3e4','#5f8a63','#fbfaf3','#d8b26a']},
+  caramel:{n:['焦糖','キャラメル','Caramel'],c:['#c98a4b','#f3e3cc','#7a4a2a','#fff8ee','#3d2b22']},
+  lilac:{n:['雾紫','霞むらさき','Lilac'],c:['#b9b2d6','#eceaf5','#6e6597','#ffffff','#e7c6d8']},
+  grey:{n:['灰调','グレー','Grey'],c:['#7d838c','#c9ccd1','#3e434b','#f3f3f1','#a3343c']}
+};
+const NA=[['雾','霧の','Misty'],['晴','晴れの','Sunny'],['初夏','初夏の','Early Summer'],['晚风','夕風の','Evening Breeze'],['汽水','ソーダ','Soda'],['白桃','白桃','White Peach'],['薄荷','ミント','Mint'],['焦糖','キャラメル','Caramel'],['乌龙','ウーロン','Oolong'],['柚子','ゆず','Yuzu'],['栗子','栗の','Chestnut'],['可可','ココア','Cocoa'],['琥珀','琥珀の','Amber'],['月光','月明かりの','Moonlit'],['海风','潮風の','Sea Breeze'],['落日','夕焼けの','Sunset'],['葡萄','ぶどう','Grape'],['樱桃','さくらんぼ','Cherry'],['雨后','雨上がりの','After-Rain'],['枫叶','紅葉の','Maple'],['蓝莓','ブルーベリー','Blueberry'],['银河','銀河の','Milky Way'],['夏夜','夏夜の','Summer Night'],['初雪','初雪の','First Snow']];
+const NB=[['物语','物語','Story'],['日和','日和','Day'],['信笺','便箋','Letter'],['序曲','序曲','Overture'],['放课后','放課後','After School'],['书签','しおり','Bookmark'],['风铃','風鈴','Wind Chime'],['校门','校門','School Gate'],['星期三','水曜日','Wednesday'],['操场','校庭','Schoolyard'],['走廊','廊下','Hallway'],['回信','返事','Reply'],['小径','小道','Path'],['晴天','晴天','Clear Sky'],['手帐','手帳','Planner'],['车站','駅','Station'],['汽笛','汽笛','Whistle'],['天台','屋上','Rooftop'],['便当','お弁当','Bento'],['黑板','黒板','Blackboard']];
 const LENS=[39,42,45,48];
+
 const $=id=>document.getElementById(id);
+let L=({'zh-CN':'zh',ja:'ja',en:'en'})[document.documentElement.lang]||'zh',li=LS.indexOf(L);
+const tr=(k,n)=>(T[k][li]||T[k][0]).replace('{n}',n);
 const rnd=Math.random,ri=(a,b)=>a+Math.floor(rnd()*(b-a+1)),pick=a=>a[Math.floor(rnd()*a.length)];
 const rgb=h=>{const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255]};
 const mix=(a,b,t)=>{const x=rgb(a),y=rgb(b);return'#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('')};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const newName=()=>{let n=pick(A)+pick(B);return n.length<2?n+'格':n};
+const nm=d=>{if(d.name)return d.name;const k=d.nk||[0,0],a=NA[k[0]]||NA[0],b=NB[k[1]]||NB[0];return li===2?a[2]+' '+b[2]:a[li]+b[li]};
+const newKey=()=>[ri(0,NA.length-1),ri(0,NB.length-1)];
+const palC=d=>(PAL[d.pal]||PAL.milk).c;
 
 function genSett(p){
   const n=ri(5,8),s=[];let prev='';
@@ -207,10 +298,19 @@ function genSett(p){
 }
 function newDesign(pk){
   pk=pk||pick(Object.keys(PAL));
-  return{name:newName(),pal:pk,sett:genSett(PAL[pk]),pleats:pick([16,18,20,22,24]),len:pick(LENS),scale:+(0.8+rnd()*0.5).toFixed(2),twill:true};
+  return{name:'',nk:newKey(),pal:pk,sett:genSett(PAL[pk].c),pleats:pick([16,18,20,22,24]),len:pick(LENS),scale:+(0.8+rnd()*0.5).toFixed(2),twill:true};
+}
+/* 导入时逐项校验，只收合法字段 */
+function clean(x){
+  if(!x||!Array.isArray(x.sett))return null;
+  const sett=x.sett.filter(s=>s&&/^#[0-9a-f]{6}$/i.test(s.c)).map(s=>({c:s.c.toLowerCase(),w:Math.max(1,Math.min(48,Math.round(+s.w)||1))})).slice(0,24);
+  if(sett.length<2)return null;
+  const nk=Array.isArray(x.nk)?[Math.abs(x.nk[0]|0)%NA.length,Math.abs(x.nk[1]|0)%NB.length]:newKey();
+  return{name:typeof x.name==='string'?x.name.slice(0,24):'',nk,pal:PAL[x.pal]?x.pal:'milk',sett,
+    pleats:Math.max(12,Math.min(32,(x.pleats|0)||20)),len:LENS.includes(+x.len)?+x.len:42,scale:Math.max(.5,Math.min(1.8,+x.scale||1)),twill:x.twill!==false};
 }
 
-/* 织布：半循环镜像 → 斜纹贴图 */
+/* ---------- 织布：半循环镜像 → 斜纹贴图 ---------- */
 function threads(sett){
   const a=[];sett.forEach(s=>{const c=rgb(s.c);for(let k=0;k<Math.max(1,s.w|0);k++)a.push(c)});
   const half=[];sett.slice(1,-1).reverse().forEach(s=>{const c=rgb(s.c);for(let k=0;k<Math.max(1,s.w|0);k++)half.push(c)});
@@ -232,20 +332,18 @@ function tile(d,th,tp){
   cache.set(key,c);return c;
 }
 
-function drawSkirt(cv,d,W,H,dpr,bg,minTop){
+function drawSkirt(cv,d,W,H,dpr,minTop){
   cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
   const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
-  if(bg){g.fillStyle=bg;g.fillRect(0,0,W,H)}
   const th=threads(d.sett),S=Math.min(W,H*0.95),cx=W/2;
   const ww=S*0.44,hw=S*0.92,wb=Math.max(14,S*0.055);
-  const avail=H*0.86,L=avail*(0.66+(d.len-39)/9*0.3);
-  let top=H*0.07+(avail-L)*0.35,LL=L;const sag=S*0.04;
-  if(minTop&&minTop>top){top=minTop;LL=Math.min(L,H*0.92-sag-top)}
+  const avail=H*0.86,L0=avail*(0.66+(d.len-39)/9*0.3),sag=S*0.04;
+  let top=H*0.07+(avail-L0)*0.35,LL=L0;
+  if(minTop&&minTop>top){top=minTop;LL=Math.min(L0,H*0.92-sag-top)}
   const y0=top+wb,y1=top+LL;
   const hem=x=>y1+sag*(1-((x-cx)/(hw/2))**2);
   const disp=S*0.3*d.scale,tp=Math.max(1,Math.min(6,Math.round(disp*dpr/th.length))),tl=tile(d,th,tp),k=disp/(th.length*tp);
   const pat=g.createPattern(tl,'repeat'),big=(W+H)*2/k;
-  // 地面阴影
   const sh=g.createRadialGradient(cx,y1+sag,0,cx,y1+sag,hw*0.6);
   sh.addColorStop(0,'rgba(0,0,0,.22)');sh.addColorStop(1,'rgba(0,0,0,0)');
   g.save();g.translate(cx,y1+sag+S*0.03);g.scale(1,0.12);g.translate(-cx,-(y1+sag));g.fillStyle=sh;g.beginPath();g.arc(cx,y1+sag,hw*0.6,0,7);g.fill();g.restore();
@@ -261,7 +359,6 @@ function drawSkirt(cv,d,W,H,dpr,bg,minTop){
     g.fillStyle=gr;g.fillRect(-w,-10,w*3,Lp+40);
     g.restore();
   }
-  // 整体圆柱明暗
   g.save();g.beginPath();g.moveTo(cx-ww/2,y0);g.lineTo(cx+ww/2,y0);
   for(let x=cx+hw/2;x>=cx-hw/2;x-=4)g.lineTo(x,hem(x)+S*0.012);g.closePath();g.clip();
   const cy=g.createLinearGradient(cx-hw/2,0,cx+hw/2,0);
@@ -269,7 +366,6 @@ function drawSkirt(cv,d,W,H,dpr,bg,minTop){
   g.fillStyle=cy;g.fillRect(0,0,W,H);
   const vy=g.createLinearGradient(0,y0,0,y0+S*0.08);vy.addColorStop(0,'rgba(0,0,0,.25)');vy.addColorStop(1,'rgba(0,0,0,0)');
   g.fillStyle=vy;g.fillRect(0,y0,W,S*0.08);g.restore();
-  // 腰头
   const x0=cx-ww/2-3,x1=cx+ww/2+3;
   g.save();g.beginPath();g.roundRect?g.roundRect(x0,top,x1-x0,wb,3):g.rect(x0,top,x1-x0,wb);g.clip();
   g.save();g.translate(x0,top);g.scale(k,k);g.fillStyle=pat;g.fillRect(0,0,(x1-x0)/k+1,wb/k+1);g.restore();
@@ -277,7 +373,6 @@ function drawSkirt(cv,d,W,H,dpr,bg,minTop){
   g.fillStyle=wg;g.fillRect(x0,top,x1-x0,wb);
   const hg=g.createLinearGradient(x0,0,x1,0);hg.addColorStop(0,'rgba(0,0,0,.25)');hg.addColorStop(.5,'rgba(0,0,0,0)');hg.addColorStop(1,'rgba(0,0,0,.25)');
   g.fillStyle=hg;g.fillRect(x0,top,x1-x0,wb);g.restore();
-  // 侧边扣子
   g.fillStyle='#e9e4d8';g.beginPath();g.arc(x1-wb*0.75,top+wb/2,wb*0.22,0,7);g.fill();
   g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.arc(x1-wb*0.75,top+wb/2,wb*0.08,0,7);g.fill();
 }
@@ -295,97 +390,134 @@ function drawStrip(cv,d){
   }
 }
 
-/* 状态 */
-let cur,hist=[],closet=[];
-const KEY='jkskirt.v1';
-try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(Array.isArray(s))closet=s.filter(x=>x&&Array.isArray(x.sett))}catch(e){}
-let seeded=false;
-if(!closet.length){seeded=true;closet=['奶青','酒红','藏青','樱粉','抹茶','焦糖'].map(newDesign)}
+/* ---------- 状态 ---------- */
+let cur,hist=[],closet=[],seeded=false;
+const KEY='jkskirt.closet.v2';
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(Array.isArray(s))closet=s.map(clean).filter(Boolean)}catch(e){}
+if(!closet.length){seeded=true;closet=['milk','wine','navy','sakura','matcha','caramel'].map(newDesign)}
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(closet))}catch(e){}};
 const clone=d=>JSON.parse(JSON.stringify(d));
 
 const cv=$('cv'),fig=$('fig');
 let raf=0;
 function redraw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
-  const ground=cur.sett[0].c;document.documentElement.style.setProperty('--cur',ground);
-  $('tagName').textContent=cur.name||'无名格裙';
+  document.documentElement.style.setProperty('--cur',cur.sett[0].c);
   const cols=[...new Set(cur.sett.map(s=>s.c))];
-  $('tagMeta').textContent='裙长 '+cur.len+'cm · '+cur.pleats+' 褶 · '+cols.length+' 色线';
+  $('tagName').textContent=nm(cur)||tr('untitled');
+  $('tagMeta').textContent=META[li](cur.len,cur.pleats,cols.length);
   $('tagDots').innerHTML=cols.map(c=>'<i style="background:'+esc(c)+'"></i>').join('');
   const W=fig.clientWidth,H=fig.clientHeight,tg=document.querySelector('.tag'),S=Math.min(W,H*0.95);
   const mt=(tg.offsetLeft+tg.offsetWidth+8>W/2-S*0.22)?tg.offsetTop+tg.offsetHeight+14:0;
-  drawSkirt(cv,cur,W,H,Math.min(devicePixelRatio||1,2),null,mt);
+  drawSkirt(cv,cur,W,H,Math.min(devicePixelRatio||1,2),mt);
+  cv.setAttribute('aria-label',tr('pic')+'：'+(nm(cur)||tr('untitled')));
 })}
 const roFig=new ResizeObserver(redraw);roFig.observe(fig);
 
+function statics(){
+  document.querySelectorAll('[data-i]').forEach(el=>{el.textContent=tr(el.dataset.i)});
+  document.title=tr('title');
+  $('lang').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===L));
+  $('len').setAttribute('aria-label',tr('lenAria'));
+  $('nm').setAttribute('aria-label',tr('hName'));
+  $('cNote').textContent=tr(seeded?'cSeed':'cNote');
+}
 function syncPanel(){
-  $('nm').value=cur.name;
-  $('pals').innerHTML=Object.keys(PAL).map(k=>'<button class="pal" data-k="'+k+'" aria-pressed="'+(k===cur.pal)+'"><span>'+PAL[k].map(c=>'<i style="background:'+c+'"></i>').join('')+'</span>'+k+'</button>').join('');
+  $('nm').value=nm(cur);
+  $('pals').innerHTML=Object.keys(PAL).map(k=>'<button class="pal" data-k="'+k+'" aria-pressed="'+(k===cur.pal)+'"><span>'+PAL[k].c.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span>'+esc(PAL[k].n[li])+'</button>').join('');
   renderSett();
-  $('pl').value=cur.pleats;$('plO').textContent=cur.pleats+' 褶';
+  $('pl').value=cur.pleats;$('plO').textContent=PLW[li](cur.pleats);
   $('sc').value=cur.scale;$('scO').textContent=Math.round(cur.scale*100)+'%';
   $('len').innerHTML=LENS.map(l=>'<button data-l="'+l+'" aria-pressed="'+(l===cur.len)+'">'+l+'</button>').join('');
   $('tw').checked=cur.twill;
   $('bUndo').disabled=!hist.length;
 }
 function renderSett(){
-  $('sett').innerHTML=cur.sett.map((s,i)=>'<div class="st" data-i="'+i+'"><input type="color" value="'+esc(s.c)+'" aria-label="第'+(i+1)+'条颜色"><input type="range" min="1" max="48" value="'+s.w+'" aria-label="第'+(i+1)+'条宽度"><output>'+s.w+'</output><button aria-label="删除第'+(i+1)+'条" '+(cur.sett.length<=2?'disabled':'')+'>×</button></div>').join('');
+  $('sett').innerHTML=cur.sett.map((s,i)=>'<div class="st" data-s="'+i+'"><input type="color" value="'+esc(s.c)+'" aria-label="'+esc(tr('colour',i+1))+'"><input type="range" min="1" max="48" value="'+s.w+'" aria-label="'+esc(tr('width',i+1))+'"><output>'+s.w+'</output><button aria-label="'+esc(tr('del',i+1))+'" '+(cur.sett.length<=2?'disabled':'')+'>×</button></div>').join('');
 }
 function setCur(d,push){if(push&&cur)hist.push(clone(cur));if(hist.length>30)hist.shift();cur=d;syncPanel();redraw();window.claude?.hot?.snapshot?.(()=>({cur,hist}))}
 
 function renderCloset(){
   const r=$('rack');
-  if(!closet.length){r.innerHTML='<div class="empty">衣柜空空的。织到喜欢的就点“收进衣柜”。</div>';return}
-  r.innerHTML=closet.map((d,i)=>'<div class="hang" role="button" tabindex="0" data-i="'+i+'" aria-label="换上 '+esc(d.name)+'"><canvas></canvas><b class="disp">'+esc(d.name)+'</b><span class="x" role="button" tabindex="0" aria-label="拿掉 '+esc(d.name)+'">×</span></div>').join('');
-  r.querySelectorAll('.hang').forEach(h=>drawStrip(h.querySelector('canvas'),closet[+h.dataset.i]));
+  if(!closet.length){r.innerHTML='<div class="empty">'+esc(tr('empty'))+'</div>';return}
+  r.innerHTML=closet.map((d,i)=>'<div class="hang" role="button" tabindex="0" data-n="'+i+'" aria-label="'+esc(tr('wear',nm(d)))+'"><canvas></canvas><b class="disp">'+esc(nm(d))+'</b><span class="x" role="button" tabindex="0" aria-label="'+esc(tr('off',nm(d)))+'">×</span></div>').join('');
+  r.querySelectorAll('.hang').forEach(h=>drawStrip(h.querySelector('canvas'),closet[+h.dataset.n]));
 }
 let rackW=0;const roRack=new ResizeObserver(()=>{const w=$('rack').clientWidth;if(w!==rackW){rackW=w;renderCloset()}});roRack.observe($('rack'));
 
-const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),1800)};
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2000)};
+const fname=ext=>'jk-skirt-'+(nm(cur)||'untitled').replace(/[\\/:*?"<>|\s]+/g,'-').slice(0,40)+'.'+ext;
+function saveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+const saveJSON=(o,name)=>saveBlob(new Blob([JSON.stringify(o,null,2)],{type:'application/json'}),name);
+function showPic(canvas,name){
+  const url=canvas.toDataURL('image/png');
+  $('dPic').src=url;$('dPic').alt=nm(cur);$('dDl').href=url;$('dDl').download=name;
+  $('dlg').classList.add('on');$('dDl').focus();
+}
 
-/* 事件 */
+/* ---------- 事件 ---------- */
+$('lang').onclick=e=>{const b=e.target.closest('button');if(!b)return;L=b.dataset.l;li=LS.indexOf(L);
+  document.documentElement.lang={zh:'zh-CN',ja:'ja',en:'en'}[L];try{localStorage.setItem('jkskirt.lang',L)}catch(e){}
+  statics();syncPanel();redraw();renderCloset();if(document.fonts)document.fonts.ready.then(redraw)};
 $('bRand').onclick=()=>setCur(newDesign(),true);
-$('bSett').onclick=()=>{const d=clone(cur);d.sett=genSett(PAL[d.pal]||PAL['奶青']);d.name=newName();setCur(d,true)};
+$('bSett').onclick=()=>{const d=clone(cur);d.sett=genSett(palC(d));d.name='';d.nk=newKey();setCur(d,true)};
 $('bUndo').onclick=()=>{if(hist.length){cur=hist.pop();syncPanel();redraw()}};
-$('bName').onclick=()=>{cur.name=newName();$('nm').value=cur.name;redraw()};
+$('bName').onclick=()=>{cur.name='';cur.nk=newKey();$('nm').value=nm(cur);redraw()};
 $('nm').oninput=e=>{cur.name=e.target.value.trim();redraw()};
-$('pals').onclick=e=>{const b=e.target.closest('.pal');if(!b)return;const d=clone(cur);d.pal=b.dataset.k;d.sett=genSett(PAL[d.pal]);setCur(d,true)};
-$('sett').oninput=e=>{const r=e.target.closest('.st');if(!r)return;const s=cur.sett[+r.dataset.i];
+$('pals').onclick=e=>{const b=e.target.closest('.pal');if(!b)return;const d=clone(cur);d.pal=b.dataset.k;d.sett=genSett(PAL[d.pal].c);setCur(d,true)};
+$('sett').oninput=e=>{const r=e.target.closest('.st');if(!r)return;const s=cur.sett[+r.dataset.s];
   if(e.target.type==='color')s.c=e.target.value;else{s.w=+e.target.value;r.querySelector('output').textContent=s.w}redraw()};
-$('sett').onclick=e=>{const b=e.target.closest('button');if(!b||cur.sett.length<=2)return;hist.push(clone(cur));cur.sett.splice(+b.closest('.st').dataset.i,1);syncPanel();redraw()};
-$('bAdd').onclick=()=>{hist.push(clone(cur));const p=PAL[cur.pal]||PAL['奶青'];cur.sett.push({c:pick(p),w:ri(2,10)});syncPanel();redraw()};
-$('pl').oninput=e=>{cur.pleats=+e.target.value;$('plO').textContent=cur.pleats+' 褶';redraw()};
+$('sett').onclick=e=>{const b=e.target.closest('button');if(!b||cur.sett.length<=2)return;hist.push(clone(cur));cur.sett.splice(+b.closest('.st').dataset.s,1);syncPanel();redraw()};
+$('bAdd').onclick=()=>{if(cur.sett.length>=24)return;hist.push(clone(cur));cur.sett.push({c:pick(palC(cur)),w:ri(2,10)});syncPanel();redraw()};
+$('pl').oninput=e=>{cur.pleats=+e.target.value;$('plO').textContent=PLW[li](cur.pleats);redraw()};
 $('sc').oninput=e=>{cur.scale=+e.target.value;$('scO').textContent=Math.round(cur.scale*100)+'%';redraw()};
 $('len').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur.len=+b.dataset.l;$('len').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));redraw()};
 $('tw').onchange=e=>{cur.twill=e.target.checked;redraw()};
-$('bCopy').onclick=async()=>{const t=(cur.name||'格裙')+'｜'+cur.sett.map(s=>s.c+' '+s.w).join(' / ')+'（对称）';
-  try{await navigator.clipboard.writeText(t);toast('色序已复制')}catch(e){toast(t)}};
+$('bCopy').onclick=async()=>{const t=nm(cur)+' | '+cur.sett.map(s=>s.c+' '+s.w).join(' / ')+' (sym)';
+  try{await navigator.clipboard.writeText(t);toast(tr('copied'))}catch(e){toast(t)}};
 $('bSave').onclick=()=>{
-  if(seeded){closet=[];seeded=false;$('cNote').textContent='点一下换上，点 × 拿掉，衣柜存在这个浏览器里。'}
-  closet.unshift(clone(cur));if(closet.length>40)closet.pop();store();renderCloset();toast('「'+(cur.name||'格裙')+'」收进衣柜了')};
-$('rack').addEventListener('click',e=>{const h=e.target.closest('.hang');if(!h)return;const i=+h.dataset.i;
-  if(e.target.closest('.x')){closet.splice(i,1);seeded=false;store();renderCloset();return}
+  if(seeded){closet=[];seeded=false;statics()}
+  closet.unshift(clone(cur));if(closet.length>60)closet.pop();store();renderCloset();toast(tr('saved',nm(cur)))};
+$('rack').addEventListener('click',e=>{const h=e.target.closest('.hang');if(!h)return;const i=+h.dataset.n;
+  if(e.target.closest('.x')){closet.splice(i,1);if(seeded){seeded=false;statics()}store();renderCloset();return}
   setCur(clone(closet[i]),true);$('stage').scrollIntoView({behavior:'smooth',block:'nearest'})});
-$('rack').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.click()}});
-$('bImg').onclick=()=>{
-  const W=900,H=1125,c=document.createElement('canvas'),bg=mix(cur.sett[0].c,'#ffffff',0.72);
-  drawSkirt(c,cur,W,H*0.86,1,null);
+$('rack').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();e.target.click()}});
+$('dImg').onclick=()=>{
+  const W=900,H=1125,c=document.createElement('canvas');
+  drawSkirt(c,cur,W,H*0.86,1,0);
   const o=document.createElement('canvas');o.width=W;o.height=H;const g=o.getContext('2d');
-  g.fillStyle=bg;g.fillRect(0,0,W,H);g.drawImage(c,0,H*0.1);
-  g.textAlign='center';g.font='80px "ZCOOL QingKe HuangYou","PingFang SC",sans-serif';g.lineJoin='round';
-  g.lineWidth=14;g.strokeStyle='#1c1a24';g.strokeText(cur.name||'格裙',W/2,120);g.fillStyle='#fff';g.fillText(cur.name||'格裙',W/2,120);
-  g.font='28px "PingFang SC",sans-serif';g.fillStyle='#1c1a24';g.fillText('裙长 '+cur.len+'cm · '+cur.pleats+' 褶',W/2,H-40);
-  $('dImg').src=o.toDataURL('image/png');$('dlg').classList.add('on');$('dClose').focus()};
+  g.fillStyle=mix(cur.sett[0].c,'#ffffff',0.72);g.fillRect(0,0,W,H);g.drawImage(c,0,H*0.1);
+  const f=li===1?'700 76px "Zen Maru Gothic",sans-serif':'80px "ZCOOL QingKe HuangYou","Zen Maru Gothic",sans-serif';
+  g.textAlign='center';g.font=f;g.lineJoin='round';const t=nm(cur)||tr('untitled');
+  g.lineWidth=14;g.strokeStyle='#1c1a24';g.strokeText(t,W/2,120,W-80);g.fillStyle='#fff';g.fillText(t,W/2,120,W-80);
+  g.font='28px system-ui,sans-serif';g.fillStyle='#1c1a24';g.fillText(META[li](cur.len,cur.pleats,new Set(cur.sett.map(s=>s.c)).size),W/2,H-40);
+  showPic(o,fname('png'))};
+$('dTile').onclick=()=>{
+  const th=threads(cur.sett),tp=Math.max(2,Math.min(8,Math.ceil(512/th.length)));
+  showPic(tile(cur,th,tp),fname('swatch.png'))};
+$('dJson').onclick=()=>saveJSON({app:'jk-skirt-generator',version:2,skirt:{...clone(cur),title:nm(cur)}},fname('json'));
+$('cExp').onclick=()=>saveJSON({app:'jk-skirt-generator',version:2,closet:closet.map(d=>({...d,title:nm(d)}))},'jk-skirt-closet.json');
+$('cImp').onclick=()=>$('cFile').click();
+$('cFile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const j=JSON.parse(await f.text());
+    const list=(Array.isArray(j)?j:j.closet?j.closet:j.skirt?[j.skirt]:[j]).map(clean).filter(Boolean);
+    if(!list.length)throw 0;
+    if(seeded){closet=[];seeded=false;statics()}
+    closet=list.concat(closet).slice(0,60);store();renderCloset();toast(tr('imported',list.length))
+  }catch(err){toast(tr('impErr'))}};
 $('dClose').onclick=()=>$('dlg').classList.remove('on');
 $('dlg').onclick=e=>{if(e.target.id==='dlg')$('dlg').classList.remove('on')};
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape')$('dlg').classList.remove('on');
-  const t=document.activeElement?.tagName;
-  if(e.code==='Space'&&!['INPUT','BUTTON','TEXTAREA'].includes(t)&&!document.activeElement?.closest?.('.hang')){e.preventDefault();$('bRand').click()}
+  const a=document.activeElement,t=a?.tagName;
+  if(e.code==='Space'&&!['INPUT','BUTTON','TEXTAREA','A'].includes(t)&&!a?.closest?.('.hang')&&!$('dlg').classList.contains('on')){e.preventDefault();$('bRand').click()}
 });
-if(document.fonts)document.fonts.ready.then(()=>{redraw()});
+if(document.fonts)document.fonts.ready.then(()=>{redraw();renderCloset()});
 
-const start=data=>{if(data&&data.cur&&Array.isArray(data.cur.sett)){cur=data.cur;hist=Array.isArray(data.hist)?data.hist:[]}else cur=clone(closet[0]&&!seeded?closet[0]:newDesign('奶青'));syncPanel();redraw();renderCloset()};
+const start=data=>{
+  const c=data&&clean(data.cur);
+  if(c){cur=c;hist=Array.isArray(data.hist)?data.hist.map(clean).filter(Boolean):[]}else cur=clone(!seeded&&closet[0]?closet[0]:newDesign('milk'));
+  statics();syncPanel();redraw();renderCloset()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
