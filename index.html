@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JK 格裙生成器</title>
+<meta name="claude:search" content="一个随机生成 JK 制服百褶格裙花纹的小工具。点一下就织出一条新的格裙，带诗意的名字，可以换配色、编辑色序、调褶数和裙长，再收进衣柜或生成图片保存。界面像一张布料吊牌加一排挂着的格裙，类似格裙图鉴、tartan 生成器。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+QingKe+HuangYou&display=swap" rel="stylesheet">
+<style>
+/* VOICE 日常、俏皮：像在逛格裙图鉴
+   IDEA 布料店的吊牌 + 衣柜里一排排叠着的裙摆（就像那张“借图”）
+   PICTURE 一条大大的百褶格裙，斜纹织法实时织出，随控件变化
+   COLOUR 白底，页面主色跟着当前裙子的底色走；按钮用格裙酒红
+   TYPE 站酷庆科黄油体做名字和标题 + 系统黑体
+   LAYOUT 电脑：左边大裙子，右边控件；手机：标题、裙子、控件依次往下 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141318);--ink:light-dark(#1c1a24,#f1eff5);--mute:light-dark(#625e6e,#aaa5b6);--line:light-dark(#e3e0ea,#302d38);--soft:light-dark(#f6f4f9,#1d1b23);--hot:light-dark(#b3263e,#ff7088);--hotink:light-dark(#fff,#1a0b10);--cur:#cfe3e6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.disp{font-family:"ZCOOL QingKe HuangYou","PingFang SC",sans-serif;font-weight:400}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:color-mix(in srgb,var(--cur) 30%,var(--bg));transition:background .4s}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.05;letter-spacing:-.01em;margin:0}
+.top p{margin:0;color:var(--ink);max-width:36em}
+kbd{white-space:nowrap;font:inherit;font-size:13px;border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);border-bottom-width:2px;border-radius:5px;padding:0 6px}
+</style>
+<header class="band top">
+  <div class="wrap">
+    <h1 class="disp">JK 格裙生成器</h1>
+    <p>随机织一条百褶格裙：换配色、改色序、调褶数和裙长，喜欢就收进衣柜。按 <kbd>空格</kbd> 再来一条。</p>
+  </div>
+</header>
+
+<style>
+.work{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:start}
+.stage{position:relative;border-radius:18px;background:color-mix(in srgb,var(--cur) 22%,var(--bg));overflow:hidden;transition:background .4s}
+.fig{position:relative;height:clamp(400px,68vh,660px)}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.tag{position:absolute;left:14px;top:14px;background:var(--bg);color:var(--ink);border-radius:10px 10px 10px 10px;padding:12px 16px 12px 30px;box-shadow:0 2px 0 color-mix(in srgb,var(--ink) 18%,transparent);max-width:calc(100% - 28px)}
+.tag::before{content:"";position:absolute;left:11px;top:50%;width:9px;height:9px;margin-top:-5px;border-radius:50%;background:color-mix(in srgb,var(--cur) 40%,var(--bg));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ink) 35%,transparent)}
+.tag b{display:block;font-size:clamp(28px,4vw,38px);line-height:1.05}
+.tag small{display:block;font-size:13px;color:var(--mute);margin-top:4px;white-space:nowrap}
+.dots{display:flex;gap:4px;margin-top:8px}
+.dots i{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
+.btn{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg)}
+.btn:hover{border-color:var(--ink)}
+.btn:active{transform:translateY(1px)}
+.btn.go{background:var(--hot);color:var(--hotink);border-color:var(--hot);font-weight:700;padding:0 22px}
+.btn[disabled]{opacity:.45;cursor:default}
+</style>
+<main class="band" style="padding-top:20px">
+<div class="wrap work">
+  <section class="stage" id="stage" aria-label="格裙预览">
+    <div class="fig" id="fig">
+      <canvas id="cv"></canvas>
+      <div class="tag"><b class="disp" id="tagName">雾见</b><small id="tagMeta"></small><div class="dots" id="tagDots"></div></div>
+    </div>
+    <div class="acts">
+      <button class="btn go" id="bRand">随机一条</button>
+      <button class="btn" id="bSett">同配色换格子</button>
+      <button class="btn" id="bUndo" disabled>上一条</button>
+      <button class="btn" id="bSave">收进衣柜</button>
+      <button class="btn" id="bImg">生成图片</button>
+    </div>
+  </section>
+
+<style>
+.panel{display:grid;gap:18px}
+.grp h2{font-size:15px;font-weight:700;margin:0 0 8px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input[type=text]{font:inherit;font-size:16px;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);flex:1 1 10em}
+.pals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.pal{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 6px;min-height:44px;font-size:13px;text-align:center}
+.pal span{display:flex;height:12px;border-radius:3px;overflow:hidden;margin-bottom:5px}
+.pal span i{flex:1}
+.pal[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.sett{display:grid;gap:4px;background:var(--soft);border-radius:12px;padding:8px}
+.st{display:grid;grid-template-columns:44px minmax(0,1fr) 2.6em 36px;gap:8px;align-items:center}
+.st input[type=color]{width:44px;height:36px;border:1px solid var(--line);border-radius:8px;padding:2px;background:var(--bg)}
+.st output{font-size:13px;text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+.st button{width:36px;height:36px;border:0;background:none;border-radius:8px;color:var(--mute);font-size:20px;line-height:1}
+.st button:hover{background:var(--line);color:var(--ink)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:none}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:var(--bg);border:3px solid var(--hot)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--bg);border:3px solid var(--hot)}
+.knobs{display:grid;grid-template-columns:5.2em minmax(0,1fr) 3.4em;gap:6px 10px;align-items:center;font-size:15px}
+.knobs output{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;min-height:40px;border:0;background:var(--bg);font-size:14px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chk{display:flex;gap:8px;align-items:center;min-height:40px}
+.chk input{width:20px;height:20px;accent-color:var(--hot)}
+.small{font-size:13px;color:var(--mute);margin:6px 0 0}
+</style>
+  <section class="panel" aria-label="调整">
+    <div class="grp">
+      <h2>名字</h2>
+      <div class="row"><input type="text" id="nm" maxlength="10" aria-label="裙子名字"><button class="btn" id="bName">换个名字</button></div>
+    </div>
+    <div class="grp">
+      <h2>配色</h2>
+      <div class="pals" id="pals"></div>
+    </div>
+    <div class="grp">
+      <h2>色序 <span style="font-weight:400;color:var(--mute);font-size:13px">（半个循环，会自动镜像成对称格）</span></h2>
+      <div class="sett" id="sett"></div>
+      <div class="row" style="margin-top:8px"><button class="btn" id="bAdd">加一条线</button><button class="btn" id="bCopy">复制色序</button></div>
+    </div>
+    <div class="grp">
+      <h2>版型</h2>
+      <div class="knobs">
+        <label for="pl">褶数</label><input type="range" id="pl" min="12" max="32" step="2"><output id="plO"></output>
+        <label for="sc">格子大小</label><input type="range" id="sc" min="0.5" max="1.8" step="0.05"><output id="scO"></output>
+        <span>裙长</span><div class="seg" id="len" role="group" aria-label="裙长"></div><span></span>
+      </div>
+      <label class="chk"><input type="checkbox" id="tw">斜纹织法（关掉是平纹，格子更糊一点）</label>
+    </div>
+  </section>
+</div>
+</main>
+
+<style>
+.closet{border-top:1px solid var(--line)}
+.closet h2{font-size:clamp(28px,3.4vw,38px);line-height:1.05;margin:0}
+.chead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:6px 20px;margin-bottom:16px}
+.chead p{margin:0;color:var(--mute);font-size:14px}
+.rack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 4px}
+.hang{position:relative;height:78px;margin-top:-10px;border:0;padding:0;background:none;display:block;width:100%;border-radius:6px;overflow:hidden;box-shadow:0 -3px 6px rgba(0,0,0,.18)}
+.hang canvas{position:absolute;inset:0;width:100%;height:100%}
+.hang b{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:clamp(22px,3vw,32px);color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 2px 4px rgba(0,0,0,.6);pointer-events:none}
+.hang .x{position:absolute;right:6px;top:16px;width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:20px;line-height:36px;text-align:center;opacity:0}
+.hang:hover .x,.hang:focus-within .x{opacity:1}
+@media (hover:none){.hang .x{opacity:.8}}
+.rack .hang:nth-child(-n+2){margin-top:0}
+.empty{grid-column:1/-1;padding:28px;text-align:center;color:var(--mute);background:var(--soft);border-radius:12px}
+</style>
+<section class="band closet">
+  <div class="wrap">
+    <div class="chead"><h2 class="disp">我的衣柜</h2><p id="cNote">先挂了几条示例。点一下换上，点 × 拿掉，衣柜存在这个浏览器里。</p></div>
+    <div class="rack" id="rack"></div>
+  </div>
+</section>
+
+<style>
+.dlg{position:fixed;inset:0;background:rgba(10,8,14,.72);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.dlg.on{display:flex}
+.card{background:var(--bg);border-radius:16px;padding:14px;max-width:440px;width:100%;max-height:100%;overflow:auto;text-align:center}
+.card img{width:100%;border-radius:10px;display:block}
+.card p{margin:10px 0;font-size:14px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,120px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;transition:transform .25s,visibility .25s;visibility:hidden;z-index:10}
+.toast.on{transform:translate(-50%,0);visibility:visible}
+@media(max-width:820px){.work{grid-template-columns:minmax(0,1fr)}.fig{height:clamp(340px,58vh,480px)}}
+@media(max-width:600px){.pals{grid-template-columns:repeat(4,minmax(0,1fr))}.rack{grid-template-columns:minmax(0,1fr)}.rack .hang:nth-child(2){margin-top:-10px}.acts .btn{flex:1 1 auto}.tag{padding:10px 12px 10px 26px}}
+</style>
+<div class="dlg" id="dlg" role="dialog" aria-label="图片"><div class="card"><img id="dImg" alt="生成的格裙图片"><p>长按或右键图片即可保存。</p><button class="btn go" id="dClose">好的</button></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const PAL={
+  '奶青':['#cfe3e6','#f6f1e6','#7fa9b8','#e8c9a0','#ffffff'],
+  '藏青':['#1f2a44','#3e5279','#8a98b8','#f2efe6','#c9a14a'],
+  '酒红':['#6e1526','#33101a','#b3344a','#f1e7dc','#1b1b28'],
+  '樱粉':['#f2b8c4','#fbe8ea','#d9788f','#ffffff','#8c5a6b'],
+  '抹茶':['#a9c9a4','#eef3e4','#5f8a63','#fbfaf3','#d8b26a'],
+  '焦糖':['#c98a4b','#f3e3cc','#7a4a2a','#fff8ee','#3d2b22'],
+  '雾紫':['#b9b2d6','#eceaf5','#6e6597','#ffffff','#e7c6d8'],
+  '灰调':['#7d838c','#c9ccd1','#3e434b','#f3f3f1','#a3343c']
+};
+const A=['雾','晴','初','晚','汽水','白桃','薄荷','焦糖','乌龙','柚子','栗子','可可','琥珀','月光','海风','晨','落日','葡萄','奶霜','樱桃','雨','枫','蓝莓','杏','柑橘','苔','银河','夏夜','冬','云'];
+const B=['物语','日和','信笺','汐','序曲','见','诗','航线','车站','放课后','书签','风铃','校门','星期三','操场','走廊','回信','小径','晴天','手帐','汽笛','屿'];
+const LENS=[39,42,45,48];
+const $=id=>document.getElementById(id);
+const rnd=Math.random,ri=(a,b)=>a+Math.floor(rnd()*(b-a+1)),pick=a=>a[Math.floor(rnd()*a.length)];
+const rgb=h=>{const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255]};
+const mix=(a,b,t)=>{const x=rgb(a),y=rgb(b);return'#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const newName=()=>{let n=pick(A)+pick(B);return n.length<2?n+'格':n};
+
+function genSett(p){
+  const n=ri(5,8),s=[];let prev='';
+  for(let i=0;i<n;i++){
+    let c,w;
+    if(i%2===0){c=i===0?p[0]:pick([p[0],p[1],p[2],p[1]]);w=i===0?ri(20,36):ri(8,28)}
+    else{c=pick([p[3],p[4],p[2],p[1]]);w=ri(2,6)}
+    if(c===prev)c=[p[1],p[2],p[3]].find(x=>x!==prev);
+    s.push({c,w});prev=c;
+  }
+  return s;
+}
+function newDesign(pk){
+  pk=pk||pick(Object.keys(PAL));
+  return{name:newName(),pal:pk,sett:genSett(PAL[pk]),pleats:pick([16,18,20,22,24]),len:pick(LENS),scale:+(0.8+rnd()*0.5).toFixed(2),twill:true};
+}
+
+/* 织布：半循环镜像 → 斜纹贴图 */
+function threads(sett){
+  const a=[];sett.forEach(s=>{const c=rgb(s.c);for(let k=0;k<Math.max(1,s.w|0);k++)a.push(c)});
+  const half=[];sett.slice(1,-1).reverse().forEach(s=>{const c=rgb(s.c);for(let k=0;k<Math.max(1,s.w|0);k++)half.push(c)});
+  return a.concat(half);
+}
+const cache=new Map();
+function tile(d,th,tp){
+  const key=JSON.stringify(d.sett)+tp+d.twill;
+  if(cache.has(key))return cache.get(key);
+  const T=th.length,S=T*tp,c=document.createElement('canvas');c.width=c.height=S;
+  const g=c.getContext('2d'),im=g.createImageData(S,S),D=im.data;
+  let seed=7;
+  for(let y=0;y<S;y++){const ty=(y/tp)|0;for(let x=0;x<S;x++){
+    const tx=(x/tp)|0,warp=d.twill?((tx+ty)&3)<2:((tx+ty)&1)===0,col=warp?th[tx]:th[ty];
+    seed=seed*16807%2147483647;const nz=(seed%13)-6,edge=((warp?x:y)%tp===0&&tp>1)?-10:0,i=(y*S+x)*4;
+    D[i]=col[0]+nz+edge;D[i+1]=col[1]+nz+edge;D[i+2]=col[2]+nz+edge;D[i+3]=255}}
+  g.putImageData(im,0,0);
+  if(cache.size>40)cache.delete(cache.keys().next().value);
+  cache.set(key,c);return c;
+}
+
+function drawSkirt(cv,d,W,H,dpr,bg,minTop){
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  if(bg){g.fillStyle=bg;g.fillRect(0,0,W,H)}
+  const th=threads(d.sett),S=Math.min(W,H*0.95),cx=W/2;
+  const ww=S*0.44,hw=S*0.92,wb=Math.max(14,S*0.055);
+  const avail=H*0.86,L=avail*(0.66+(d.len-39)/9*0.3);
+  let top=H*0.07+(avail-L)*0.35,LL=L;const sag=S*0.04;
+  if(minTop&&minTop>top){top=minTop;LL=Math.min(L,H*0.92-sag-top)}
+  const y0=top+wb,y1=top+LL;
+  const hem=x=>y1+sag*(1-((x-cx)/(hw/2))**2);
+  const disp=S*0.3*d.scale,tp=Math.max(1,Math.min(6,Math.round(disp*dpr/th.length))),tl=tile(d,th,tp),k=disp/(th.length*tp);
+  const pat=g.createPattern(tl,'repeat'),big=(W+H)*2/k;
+  // 地面阴影
+  const sh=g.createRadialGradient(cx,y1+sag,0,cx,y1+sag,hw*0.6);
+  sh.addColorStop(0,'rgba(0,0,0,.22)');sh.addColorStop(1,'rgba(0,0,0,0)');
+  g.save();g.translate(cx,y1+sag+S*0.03);g.scale(1,0.12);g.translate(-cx,-(y1+sag));g.fillStyle=sh;g.beginPath();g.arc(cx,y1+sag,hw*0.6,0,7);g.fill();g.restore();
+  const N=d.pleats,pw=ww/N,pb=hw/N;
+  for(let i=0;i<N;i++){
+    const a=cx-ww/2+i*pw,b=a+pw,c=cx-hw/2+i*pb,e=c+pb,yc=hem(c)+S*0.012,ye=hem(e);
+    const tc=(a+b)/2,bc=(c+e)/2,Lp=(yc+ye)/2-y0,sk=(bc-tc)/Lp;
+    g.save();g.beginPath();g.moveTo(a,y0);g.lineTo(b,y0);g.lineTo(e,ye);g.lineTo(c,yc);g.closePath();g.clip();
+    g.translate(tc,y0);g.transform(1,0,sk,1,0,0);
+    g.save();g.scale(k,k);g.translate(-(i*pw*0.55)/k,0);g.fillStyle=pat;g.fillRect(-big,-big,big*2,big*2);g.restore();
+    const w=(pw+pb)/2,gr=g.createLinearGradient(-w/2,0,w/2,0);
+    gr.addColorStop(0,'rgba(0,0,0,.36)');gr.addColorStop(.16,'rgba(0,0,0,.12)');gr.addColorStop(.55,'rgba(255,255,255,.07)');gr.addColorStop(1,'rgba(0,0,0,.04)');
+    g.fillStyle=gr;g.fillRect(-w,-10,w*3,Lp+40);
+    g.restore();
+  }
+  // 整体圆柱明暗
+  g.save();g.beginPath();g.moveTo(cx-ww/2,y0);g.lineTo(cx+ww/2,y0);
+  for(let x=cx+hw/2;x>=cx-hw/2;x-=4)g.lineTo(x,hem(x)+S*0.012);g.closePath();g.clip();
+  const cy=g.createLinearGradient(cx-hw/2,0,cx+hw/2,0);
+  cy.addColorStop(0,'rgba(0,0,0,.3)');cy.addColorStop(.3,'rgba(0,0,0,0)');cy.addColorStop(.62,'rgba(255,255,255,.05)');cy.addColorStop(1,'rgba(0,0,0,.34)');
+  g.fillStyle=cy;g.fillRect(0,0,W,H);
+  const vy=g.createLinearGradient(0,y0,0,y0+S*0.08);vy.addColorStop(0,'rgba(0,0,0,.25)');vy.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=vy;g.fillRect(0,y0,W,S*0.08);g.restore();
+  // 腰头
+  const x0=cx-ww/2-3,x1=cx+ww/2+3;
+  g.save();g.beginPath();g.roundRect?g.roundRect(x0,top,x1-x0,wb,3):g.rect(x0,top,x1-x0,wb);g.clip();
+  g.save();g.translate(x0,top);g.scale(k,k);g.fillStyle=pat;g.fillRect(0,0,(x1-x0)/k+1,wb/k+1);g.restore();
+  const wg=g.createLinearGradient(0,top,0,top+wb);wg.addColorStop(0,'rgba(255,255,255,.18)');wg.addColorStop(.5,'rgba(0,0,0,0)');wg.addColorStop(1,'rgba(0,0,0,.28)');
+  g.fillStyle=wg;g.fillRect(x0,top,x1-x0,wb);
+  const hg=g.createLinearGradient(x0,0,x1,0);hg.addColorStop(0,'rgba(0,0,0,.25)');hg.addColorStop(.5,'rgba(0,0,0,0)');hg.addColorStop(1,'rgba(0,0,0,.25)');
+  g.fillStyle=hg;g.fillRect(x0,top,x1-x0,wb);g.restore();
+  // 侧边扣子
+  g.fillStyle='#e9e4d8';g.beginPath();g.arc(x1-wb*0.75,top+wb/2,wb*0.22,0,7);g.fill();
+  g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.arc(x1-wb*0.75,top+wb/2,wb*0.08,0,7);g.fill();
+}
+
+function drawStrip(cv,d){
+  const dpr=Math.min(devicePixelRatio||1,2),W=cv.clientWidth||300,H=cv.clientHeight||78;
+  cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+  const th=threads(d.sett),disp=110*d.scale,tp=Math.max(1,Math.min(4,Math.round(disp*dpr/th.length))),k=disp/(th.length*tp);
+  const pat=g.createPattern(tile(d,th,tp),'repeat'),pw=Math.max(18,W/(d.pleats*1.1)),n=Math.ceil(W/pw)+1;
+  for(let i=0;i<n;i++){
+    const x=i*pw;g.save();g.beginPath();g.rect(x,0,pw,H-(i%2?2:6));g.clip();
+    g.save();g.translate(x,0);g.scale(k,k);g.translate(-(i*pw*0.55)/k,-H*0.4/k);g.fillStyle=pat;g.fillRect(-2000,-2000,4000,4000);g.restore();
+    const gr=g.createLinearGradient(x,0,x+pw,0);gr.addColorStop(0,'rgba(0,0,0,.34)');gr.addColorStop(.2,'rgba(0,0,0,.1)');gr.addColorStop(.6,'rgba(255,255,255,.06)');gr.addColorStop(1,'rgba(0,0,0,.05)');
+    g.fillStyle=gr;g.fillRect(x,0,pw,H);g.restore();
+  }
+}
+
+/* 状态 */
+let cur,hist=[],closet=[];
+const KEY='jkskirt.v1';
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(Array.isArray(s))closet=s.filter(x=>x&&Array.isArray(x.sett))}catch(e){}
+let seeded=false;
+if(!closet.length){seeded=true;closet=['奶青','酒红','藏青','樱粉','抹茶','焦糖'].map(newDesign)}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(closet))}catch(e){}};
+const clone=d=>JSON.parse(JSON.stringify(d));
+
+const cv=$('cv'),fig=$('fig');
+let raf=0;
+function redraw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
+  const ground=cur.sett[0].c;document.documentElement.style.setProperty('--cur',ground);
+  $('tagName').textContent=cur.name||'无名格裙';
+  const cols=[...new Set(cur.sett.map(s=>s.c))];
+  $('tagMeta').textContent='裙长 '+cur.len+'cm · '+cur.pleats+' 褶 · '+cols.length+' 色线';
+  $('tagDots').innerHTML=cols.map(c=>'<i style="background:'+esc(c)+'"></i>').join('');
+  const W=fig.clientWidth,H=fig.clientHeight,tg=document.querySelector('.tag'),S=Math.min(W,H*0.95);
+  const mt=(tg.offsetLeft+tg.offsetWidth+8>W/2-S*0.22)?tg.offsetTop+tg.offsetHeight+14:0;
+  drawSkirt(cv,cur,W,H,Math.min(devicePixelRatio||1,2),null,mt);
+})}
+const roFig=new ResizeObserver(redraw);roFig.observe(fig);
+
+function syncPanel(){
+  $('nm').value=cur.name;
+  $('pals').innerHTML=Object.keys(PAL).map(k=>'<button class="pal" data-k="'+k+'" aria-pressed="'+(k===cur.pal)+'"><span>'+PAL[k].map(c=>'<i style="background:'+c+'"></i>').join('')+'</span>'+k+'</button>').join('');
+  renderSett();
+  $('pl').value=cur.pleats;$('plO').textContent=cur.pleats+' 褶';
+  $('sc').value=cur.scale;$('scO').textContent=Math.round(cur.scale*100)+'%';
+  $('len').innerHTML=LENS.map(l=>'<button data-l="'+l+'" aria-pressed="'+(l===cur.len)+'">'+l+'</button>').join('');
+  $('tw').checked=cur.twill;
+  $('bUndo').disabled=!hist.length;
+}
+function renderSett(){
+  $('sett').innerHTML=cur.sett.map((s,i)=>'<div class="st" data-i="'+i+'"><input type="color" value="'+esc(s.c)+'" aria-label="第'+(i+1)+'条颜色"><input type="range" min="1" max="48" value="'+s.w+'" aria-label="第'+(i+1)+'条宽度"><output>'+s.w+'</output><button aria-label="删除第'+(i+1)+'条" '+(cur.sett.length<=2?'disabled':'')+'>×</button></div>').join('');
+}
+function setCur(d,push){if(push&&cur)hist.push(clone(cur));if(hist.length>30)hist.shift();cur=d;syncPanel();redraw();window.claude?.hot?.snapshot?.(()=>({cur,hist}))}
+
+function renderCloset(){
+  const r=$('rack');
+  if(!closet.length){r.innerHTML='<div class="empty">衣柜空空的。织到喜欢的就点“收进衣柜”。</div>';return}
+  r.innerHTML=closet.map((d,i)=>'<div class="hang" role="button" tabindex="0" data-i="'+i+'" aria-label="换上 '+esc(d.name)+'"><canvas></canvas><b class="disp">'+esc(d.name)+'</b><span class="x" role="button" tabindex="0" aria-label="拿掉 '+esc(d.name)+'">×</span></div>').join('');
+  r.querySelectorAll('.hang').forEach(h=>drawStrip(h.querySelector('canvas'),closet[+h.dataset.i]));
+}
+let rackW=0;const roRack=new ResizeObserver(()=>{const w=$('rack').clientWidth;if(w!==rackW){rackW=w;renderCloset()}});roRack.observe($('rack'));
+
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),1800)};
+
+/* 事件 */
+$('bRand').onclick=()=>setCur(newDesign(),true);
+$('bSett').onclick=()=>{const d=clone(cur);d.sett=genSett(PAL[d.pal]||PAL['奶青']);d.name=newName();setCur(d,true)};
+$('bUndo').onclick=()=>{if(hist.length){cur=hist.pop();syncPanel();redraw()}};
+$('bName').onclick=()=>{cur.name=newName();$('nm').value=cur.name;redraw()};
+$('nm').oninput=e=>{cur.name=e.target.value.trim();redraw()};
+$('pals').onclick=e=>{const b=e.target.closest('.pal');if(!b)return;const d=clone(cur);d.pal=b.dataset.k;d.sett=genSett(PAL[d.pal]);setCur(d,true)};
+$('sett').oninput=e=>{const r=e.target.closest('.st');if(!r)return;const s=cur.sett[+r.dataset.i];
+  if(e.target.type==='color')s.c=e.target.value;else{s.w=+e.target.value;r.querySelector('output').textContent=s.w}redraw()};
+$('sett').onclick=e=>{const b=e.target.closest('button');if(!b||cur.sett.length<=2)return;hist.push(clone(cur));cur.sett.splice(+b.closest('.st').dataset.i,1);syncPanel();redraw()};
+$('bAdd').onclick=()=>{hist.push(clone(cur));const p=PAL[cur.pal]||PAL['奶青'];cur.sett.push({c:pick(p),w:ri(2,10)});syncPanel();redraw()};
+$('pl').oninput=e=>{cur.pleats=+e.target.value;$('plO').textContent=cur.pleats+' 褶';redraw()};
+$('sc').oninput=e=>{cur.scale=+e.target.value;$('scO').textContent=Math.round(cur.scale*100)+'%';redraw()};
+$('len').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur.len=+b.dataset.l;$('len').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));redraw()};
+$('tw').onchange=e=>{cur.twill=e.target.checked;redraw()};
+$('bCopy').onclick=async()=>{const t=(cur.name||'格裙')+'｜'+cur.sett.map(s=>s.c+' '+s.w).join(' / ')+'（对称）';
+  try{await navigator.clipboard.writeText(t);toast('色序已复制')}catch(e){toast(t)}};
+$('bSave').onclick=()=>{
+  if(seeded){closet=[];seeded=false;$('cNote').textContent='点一下换上，点 × 拿掉，衣柜存在这个浏览器里。'}
+  closet.unshift(clone(cur));if(closet.length>40)closet.pop();store();renderCloset();toast('「'+(cur.name||'格裙')+'」收进衣柜了')};
+$('rack').addEventListener('click',e=>{const h=e.target.closest('.hang');if(!h)return;const i=+h.dataset.i;
+  if(e.target.closest('.x')){closet.splice(i,1);seeded=false;store();renderCloset();return}
+  setCur(clone(closet[i]),true);$('stage').scrollIntoView({behavior:'smooth',block:'nearest'})});
+$('rack').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.click()}});
+$('bImg').onclick=()=>{
+  const W=900,H=1125,c=document.createElement('canvas'),bg=mix(cur.sett[0].c,'#ffffff',0.72);
+  drawSkirt(c,cur,W,H*0.86,1,null);
+  const o=document.createElement('canvas');o.width=W;o.height=H;const g=o.getContext('2d');
+  g.fillStyle=bg;g.fillRect(0,0,W,H);g.drawImage(c,0,H*0.1);
+  g.textAlign='center';g.font='80px "ZCOOL QingKe HuangYou","PingFang SC",sans-serif';g.lineJoin='round';
+  g.lineWidth=14;g.strokeStyle='#1c1a24';g.strokeText(cur.name||'格裙',W/2,120);g.fillStyle='#fff';g.fillText(cur.name||'格裙',W/2,120);
+  g.font='28px "PingFang SC",sans-serif';g.fillStyle='#1c1a24';g.fillText('裙长 '+cur.len+'cm · '+cur.pleats+' 褶',W/2,H-40);
+  $('dImg').src=o.toDataURL('image/png');$('dlg').classList.add('on');$('dClose').focus()};
+$('dClose').onclick=()=>$('dlg').classList.remove('on');
+$('dlg').onclick=e=>{if(e.target.id==='dlg')$('dlg').classList.remove('on')};
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')$('dlg').classList.remove('on');
+  const t=document.activeElement?.tagName;
+  if(e.code==='Space'&&!['INPUT','BUTTON','TEXTAREA'].includes(t)&&!document.activeElement?.closest?.('.hang')){e.preventDefault();$('bRand').click()}
+});
+if(document.fonts)document.fonts.ready.then(()=>{redraw()});
+
+const start=data=>{if(data&&data.cur&&Array.isArray(data.cur.sett)){cur=data.cur;hist=Array.isArray(data.hist)?data.hist:[]}else cur=clone(closet[0]&&!seeded?closet[0]:newDesign('奶青'));syncPanel();redraw();renderCloset()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
