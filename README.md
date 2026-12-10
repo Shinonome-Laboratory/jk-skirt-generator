@@ -21,8 +21,9 @@
 JK 格裙生成器会随机织出一条百褶格裙：先按色序织一块斜纹格布，再裁成百褶裙画出来，并起一个名字。每条裙子都可以继续调整，喜欢的收进衣柜，或下载成图片、无缝布样和 JSON。
 
 - **一键随机**：配色、色序、褶数、裙长和名字一起随机。按空格键也可以。
+- **随机配色**：除了 8 组预设，还能随时生成一组新配色，按深底或浅底的思路搭出底色、辅色、深色、浅色线和点缀线。
 - **逐根纱线织出来**：色序镜像成对称格，经纬纱按 2/2 斜纹交织，不是贴现成图片。
-- **全部可调**：8 组配色、色序逐条编辑、褶数、裙长、格子大小、斜纹 / 平纹。
+- **全部可调**：8 组预设配色加随机配色、色序逐条编辑、褶数、裙长、格子大小、斜纹 / 平纹。
 - **三种语言**：右上角切换中文、日本語、English，名字和配色名也跟着换。
 - **可下载**：图片、无缝布样、单条裙子 JSON、整个衣柜 JSON，JSON 可以导回来。
 - **零依赖**：整个应用是一个 `index.html`，没有构建步骤。
@@ -34,7 +35,7 @@ JK 格裙生成器会随机织出一条百褶格裙：先按色序织一块斜�
 | 预览 | 大幅百褶裙预览，左上角吊牌显示名字、裙长、褶数和用到的颜色 |
 | 操作 | 随机一条、同配色换格子、上一条（最多撤回 30 步）、收进衣柜 |
 | 名字 | 自动起名或自己改，自动名字在三种语言下各有译名 |
-| 配色 | 奶青、藏青、酒红、樱粉、抹茶、焦糖、雾紫、灰调 |
+| 配色 | 预设：奶青、藏青、酒红、樱粉、抹茶、焦糖、雾紫、灰调；“随机配色”每点一次生成一组新配色。下方开关打开时，“随机一条”约七成概率使用新生成的配色 |
 | 色序 | 每条线的颜色和线数（1–48），可增删，最多 24 条；可复制成文字 |
 | 版型 | 褶数 12–32，裙长 39 / 42 / 45 / 48 cm，格子大小 50%–180%，斜纹开关 |
 | 下载 | 图片 PNG、无缝布样 PNG、这条裙子 JSON |
@@ -80,6 +81,7 @@ JSON 格式：
 ```
 
 - `name` 是自己改过的名字，留空则用 `nk` 指向的自动名字，切换语言时会跟着翻译。`title` 只是导出时显示的名字，导入时不读取。
+- `pal` 是预设配色的 id，随机配色为 `rand`，此时 `cust` 保存那 5 个颜色。
 - `sett` 是半个循环的色序，`c` 为颜色，`w` 为线数。
 - 导入时逐项校验：颜色必须是 `#rrggbb`，线数限制在 1–48，其他数值超出范围会被截断。
 
@@ -105,7 +107,8 @@ python3 -m http.server 8000   # 打开 http://localhost:8000
 
 | 常量 | 内容 |
 |---|---|
-| `PAL` | 配色：每组 5 个颜色，依次是底色、辅色、深色、浅色线、点缀线，加三种语言的名字 |
+| `PAL` | 预设配色：每组 5 个颜色，依次是底色、辅色、深色、浅色线、点缀线，加三种语言的名字 |
+| `randPal()` | 随机配色的生成规则：随机主色相，约 45% 深底、55% 浅底，点缀色取对比色或邻近色 |
 | `NA` / `NB` | 名字的前半和后半，每项是 `[中文, 日本語, English]` |
 | `LENS` | 可选裙长（cm） |
 | `T` | 界面文案，每项是 `[中文, 日本語, English]` |
@@ -136,8 +139,9 @@ docs/preview.jpg              README 截图
 JK Skirt Generator weaves a random pleated plaid skirt: it first weaves a twill plaid from a sett, then cuts it into a pleated skirt, draws it and gives it a name. You can keep tweaking any skirt, save the ones you like to a closet, or download them as an image, a seamless swatch or JSON.
 
 - **One-click random**: palette, sett, pleats, length and name are randomised together. Space works too.
+- **Random palettes**: besides the 8 presets, generate a fresh palette at any time, built as a dark-ground or light-ground scheme of ground, support, dark, light line and accent line.
 - **Woven thread by thread**: the sett is mirrored into a symmetric plaid and warp and weft are interlaced in a 2/2 twill. No stock images.
-- **Everything adjustable**: 8 palettes, per-stripe sett editing, pleats, length, plaid scale, twill or plain weave.
+- **Everything adjustable**: 8 preset palettes plus random palettes, per-stripe sett editing, pleats, length, plaid scale, twill or plain weave.
 - **Three languages**: switch between 中文, 日本語 and English at the top right; skirt names and palette names switch too.
 - **Downloads**: image, seamless swatch, single-skirt JSON and whole-closet JSON. JSON can be imported back.
 - **Zero dependencies**: the whole app is one `index.html` with no build step.
@@ -149,7 +153,7 @@ JK Skirt Generator weaves a random pleated plaid skirt: it first weaves a twill 
 | Preview | Large pleated skirt; the tag at top left shows the name, length, pleats and colours used |
 | Actions | Random, new plaid with the same colours, undo (up to 30 steps), save to closet |
 | Name | Auto-generated or your own; auto names have a translation in each language |
-| Palette | Milk blue, Navy, Wine, Sakura, Matcha, Caramel, Lilac, Grey |
+| Palette | Presets: Milk blue, Navy, Wine, Sakura, Matcha, Caramel, Lilac, Grey. “Random palette” makes a new one on every click. With the switch below on, “Random” uses a newly generated palette about 70% of the time |
 | Sett | Colour and thread count (1–48) per stripe, add or remove, up to 24 stripes; copy as text |
 | Cut | Pleats 12–32, length 39 / 42 / 45 / 48 cm, plaid scale 50%–180%, twill toggle |
 | Download | Image PNG, seamless swatch PNG, this skirt as JSON |
@@ -174,7 +178,7 @@ JK Skirt Generator weaves a random pleated plaid skirt: it first weaves a twill 
 
 Images and swatches open in a preview first; press Download to save, or long-press the image on a phone.
 
-In the JSON, `name` is a name you typed; when it is empty the auto name at `nk` is used and follows the language. `title` is only the displayed name at export time and is ignored on import. `sett` is the half repeat, `c` the colour and `w` the thread count. Import validates every field: colours must be `#rrggbb`, thread counts are clamped to 1–48 and other out-of-range values are clamped.
+In the JSON, `name` is a name you typed; when it is empty the auto name at `nk` is used and follows the language. `title` is only the displayed name at export time and is ignored on import. `pal` is a preset id, or `rand` for a random palette, in which case `cust` holds its 5 colours. `sett` is the half repeat, `c` the colour and `w` the thread count. Import validates every field: colours must be `#rrggbb`, thread counts are clamped to 1–48 and other out-of-range values are clamped.
 
 ### Getting started
 
@@ -198,7 +202,8 @@ All at the top of the `<script>` in `index.html`:
 
 | Constant | Contents |
 |---|---|
-| `PAL` | Palettes: 5 colours each (ground, support, dark, light line, accent line) plus names in three languages |
+| `PAL` | Preset palettes: 5 colours each (ground, support, dark, light line, accent line) plus names in three languages |
+| `randPal()` | Random palette rules: random base hue, about 45% dark ground and 55% light ground, accent from a contrasting or neighbouring hue |
 | `NA` / `NB` | First and second halves of names, each `[中文, 日本語, English]` |
 | `LENS` | Available lengths (cm) |
 | `T` | UI strings, each `[中文, 日本語, English]` |
@@ -229,8 +234,9 @@ docs/preview.jpg              README screenshot
 JK チェックスカートメーカーは、ランダムにプリーツのチェックスカートを織ります。まずセットから綾織りのチェック生地を織り、それをプリーツスカートに仕立てて描き、名前を付けます。どのスカートもさらに調整でき、気に入ったものはクローゼットに保存したり、画像・シームレスな生地タイル・JSON としてダウンロードしたりできます。
 
 - **ワンクリックでランダム**：配色・セット・プリーツ・丈・名前をまとめてランダムに。スペースキーでも可。
+- **ランダム配色**：プリセット 8 種のほか、いつでも新しい配色を作れます。濃い地色か淡い地色の方針で、地色・サブ・濃色・淡色ライン・アクセントラインを組み合わせます。
 - **糸 1 本ずつ織る**：セットをミラーして左右対称にし、経糸と緯糸を 2/2 綾織りで交差させます。既製画像は使いません。
-- **すべて調整可能**：配色 8 種、ラインごとのセット編集、プリーツ数、丈、柄の大きさ、綾織り／平織り。
+- **すべて調整可能**：プリセット配色 8 種とランダム配色、ラインごとのセット編集、プリーツ数、丈、柄の大きさ、綾織り／平織り。
 - **3 言語**：右上で中文・日本語・English を切り替え。スカート名と配色名も切り替わります。
 - **ダウンロード**：画像、生地タイル、スカート 1 枚の JSON、クローゼット全体の JSON。JSON は読み込み直せます。
 - **依存ゼロ**：アプリ全体が `index.html` 1 枚で、ビルド不要です。
@@ -242,7 +248,7 @@ JK チェックスカートメーカーは、ランダムにプリーツのチ�
 | プレビュー | 大きなプリーツスカート。左上のタグに名前・丈・プリーツ数・使った色 |
 | 操作 | ランダム、同じ配色で柄替え、戻る（最大 30 手）、クローゼットへ |
 | 名前 | 自動命名または自由入力。自動の名前は各言語に訳があります |
-| 配色 | ミルクブルー、紺、ワインレッド、桜ピンク、抹茶、キャラメル、霞むらさき、グレー |
+| 配色 | プリセット：ミルクブルー、紺、ワインレッド、桜ピンク、抹茶、キャラメル、霞むらさき、グレー。「ランダム配色」は押すたびに新しい配色を作ります。下のスイッチがオンのとき、「ランダム」は約 7 割の確率で新しく作った配色を使います |
 | セット | ラインごとの色と本数（1–48）、追加・削除、最大 24 本。テキストでコピー可 |
 | 型 | プリーツ 12–32、丈 39 / 42 / 45 / 48 cm、柄の大きさ 50%–180%、綾織りの切り替え |
 | ダウンロード | 画像 PNG、生地タイル PNG、このスカートの JSON |
@@ -267,7 +273,7 @@ JK チェックスカートメーカーは、ランダムにプリーツのチ�
 
 画像と生地タイルはまずプレビューを表示し、「ダウンロード」で保存します。スマートフォンでは画像の長押しでも保存できます。
 
-JSON の `name` は自分で付けた名前で、空のときは `nk` が指す自動の名前を使い、言語に合わせて切り替わります。`title` は書き出し時の表示名で、読み込み時には使いません。`sett` は半リピートで、`c` が色、`w` が本数です。読み込み時は全項目を検証します：色は `#rrggbb` 形式のみ、本数は 1–48 に収め、その他の範囲外の値も切り詰めます。
+JSON の `name` は自分で付けた名前で、空のときは `nk` が指す自動の名前を使い、言語に合わせて切り替わります。`title` は書き出し時の表示名で、読み込み時には使いません。`pal` はプリセットの ID で、ランダム配色は `rand`、その 5 色は `cust` に入ります。`sett` は半リピートで、`c` が色、`w` が本数です。読み込み時は全項目を検証します：色は `#rrggbb` 形式のみ、本数は 1–48 に収め、その他の範囲外の値も切り詰めます。
 
 ### はじめかた
 
@@ -291,7 +297,8 @@ python3 -m http.server 8000   # http://localhost:8000 を開く
 
 | 定数 | 内容 |
 |---|---|
-| `PAL` | 配色：各 5 色（地色、サブ、濃色、淡色ライン、アクセントライン）と 3 言語の名前 |
+| `PAL` | プリセット配色：各 5 色（地色、サブ、濃色、淡色ライン、アクセントライン）と 3 言語の名前 |
+| `randPal()` | ランダム配色のルール：基本の色相はランダム、約 45% が濃い地色・55% が淡い地色、アクセントは補色系か近い色相 |
 | `NA` / `NB` | 名前の前半と後半。各項目は `[中文, 日本語, English]` |
 | `LENS` | 選べる丈（cm） |
 | `T` | UI の文言。各項目は `[中文, 日本語, English]` |

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>JK 格裙生成器</title>
-<meta name="claude:search" content="一个随机生成 JK 制服百褶格裙花纹的小工具，界面支持中文、日本語、English。点一下就织出一条新的格裙并起名，可以换配色、编辑色序、调褶数和裙长，收进衣柜，下载图片、无缝布样和 JSON。界面像布料吊牌加一排挂着的格裙，类似格裙图鉴、tartan 生成器。">
+<meta name="claude:search" content="一个随机生成 JK 制服百褶格裙花纹的小工具，界面支持中文、日本語、English。点一下就织出一条新的格裙并起名，可以换预设配色或随机生成新配色、编辑色序、调褶数和裙长，收进衣柜，下载图片、无缝布样和 JSON。界面像布料吊牌加一排挂着的格裙，类似格裙图鉴、tartan 生成器。">
 <meta name="description" content="JK plaid skirt generator: weave random pleated plaid skirts, edit the sett, save a closet, download images, seamless swatches and JSON. 中文 / 日本語 / English.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -96,7 +96,9 @@ kbd{white-space:nowrap;font:inherit;font-size:13px;border:1px solid color-mix(in
 .grp h2 span{font-weight:400;color:var(--mute);font-size:13px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 input[type=text]{font:inherit;font-size:16px;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);flex:1 1 10em}
-.pals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.pals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pal.rnd span{background:conic-gradient(#f2b8c4,#e8c9a0,#a9c9a4,#7fa9b8,#b9b2d6,#f2b8c4)}
+.pal.rnd b{font-weight:700}
 .pal{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 6px;min-height:44px;font-size:13px;text-align:center;line-height:1.25}
 .pal span{display:flex;height:12px;border-radius:3px;overflow:hidden;margin-bottom:5px}
 .pal span i{flex:1}
@@ -132,6 +134,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
     <div class="grp">
       <h2 data-i="hPal"></h2>
       <div class="pals" id="pals"></div>
+      <label class="chk"><input type="checkbox" id="rp"><span data-i="randPal"></span></label>
     </div>
     <div class="grp">
       <h2><b data-i="hSett"></b> <span data-i="settNote"></span></h2>
@@ -221,6 +224,8 @@ const T={
   hName:['名字','名前','Name'],
   newName:['换个名字','名前を変える','New name'],
   hPal:['配色','配色','Palette'],
+  rndPal:['随机配色','ランダム配色','Random palette'],
+  randPal:['点“随机一条”时也随机生成配色','「ランダム」で配色もランダムに作る','“Random” also makes a new palette'],
   hSett:['色序','セット','Sett'],
   settNote:['（半个循环，会自动镜像成对称格）','（半セット。自動でミラーして左右対称に）','(half sett, mirrored into a symmetric plaid)'],
   add:['加一条线','ラインを追加','Add stripe'],
@@ -283,7 +288,18 @@ const mix=(a,b,t)=>{const x=rgb(a),y=rgb(b);return'#'+x.map((v,i)=>Math.round(v+
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nm=d=>{if(d.name)return d.name;const k=d.nk||[0,0],a=NA[k[0]]||NA[0],b=NB[k[1]]||NB[0];return li===2?a[2]+' '+b[2]:a[li]+b[li]};
 const newKey=()=>[ri(0,NA.length-1),ri(0,NB.length-1)];
-const palC=d=>(PAL[d.pal]||PAL.milk).c;
+const hx=c=>/^#[0-9a-f]{6}$/i.test(c);
+const palC=d=>d.pal==='rand'&&Array.isArray(d.cust)&&d.cust.length===5?d.cust:(PAL[d.pal]||PAL.milk).c;
+/* 随机配色：底色、辅色、深色、浅色线、点缀线，按格裙常见的深底 / 浅底两种思路配 */
+function hsl(h,s,l){h=((h%360)+360)%360;s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));
+  return'#'+[f(0),f(8),f(4)].map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('')}
+function randPal(){
+  const H=ri(0,359),dark=rnd()<0.45,acc=H+pick([150,180,210,40,-40,120]);
+  return dark
+    ?[hsl(H,ri(25,55),ri(20,32)),hsl(H+ri(-15,15),ri(20,45),ri(34,46)),hsl(H+ri(-20,20),ri(20,45),ri(10,17)),hsl(H+ri(-30,30),ri(10,30),ri(88,95)),hsl(acc,ri(40,62),ri(48,62))]
+    :[hsl(H,ri(25,50),ri(72,84)),hsl(H+ri(-20,20),ri(15,35),ri(90,95)),hsl(H+ri(-20,20),ri(30,50),ri(32,48)),'#ffffff',hsl(acc,ri(35,60),ri(45,62))];
+}
+let RP=true;try{RP=localStorage.getItem('jkskirt.randpal')!=='0'}catch(e){}
 
 function genSett(p){
   const n=ri(5,8),s=[];let prev='';
@@ -294,11 +310,13 @@ function genSett(p){
     if(c===prev)c=[p[1],p[2],p[3]].find(x=>x!==prev);
     s.push({c,w});prev=c;
   }
+  if(new Set(s.map(x=>x.c)).size<4){const t=s.findIndex((x,i)=>i%2&&x.c!==p[2]);if(t>0&&s[t-1].c!==p[4]&&s[t+1]?.c!==p[4])s[t].c=p[4];else if(s.length>2)s[2].c=p[2]}
   return s;
 }
 function newDesign(pk){
   pk=pk||pick(Object.keys(PAL));
-  return{name:'',nk:newKey(),pal:pk,sett:genSett(PAL[pk].c),pleats:pick([16,18,20,22,24]),len:pick(LENS),scale:+(0.8+rnd()*0.5).toFixed(2),twill:true};
+  const cust=pk==='rand'?randPal():undefined,cols=cust||PAL[pk].c;
+  return{name:'',nk:newKey(),pal:pk,cust,sett:genSett(cols),pleats:pick([16,18,20,22,24]),len:pick(LENS),scale:+(0.8+rnd()*0.5).toFixed(2),twill:true};
 }
 /* 导入时逐项校验，只收合法字段 */
 function clean(x){
@@ -306,7 +324,8 @@ function clean(x){
   const sett=x.sett.filter(s=>s&&/^#[0-9a-f]{6}$/i.test(s.c)).map(s=>({c:s.c.toLowerCase(),w:Math.max(1,Math.min(48,Math.round(+s.w)||1))})).slice(0,24);
   if(sett.length<2)return null;
   const nk=Array.isArray(x.nk)?[Math.abs(x.nk[0]|0)%NA.length,Math.abs(x.nk[1]|0)%NB.length]:newKey();
-  return{name:typeof x.name==='string'?x.name.slice(0,24):'',nk,pal:PAL[x.pal]?x.pal:'milk',sett,
+  const cust=Array.isArray(x.cust)&&x.cust.length===5&&x.cust.every(hx)?x.cust.map(c=>c.toLowerCase()):undefined;
+  return{name:typeof x.name==='string'?x.name.slice(0,24):'',nk,pal:x.pal==='rand'&&cust?'rand':PAL[x.pal]?x.pal:'milk',cust:x.pal==='rand'&&cust?cust:undefined,sett,
     pleats:Math.max(12,Math.min(32,(x.pleats|0)||20)),len:LENS.includes(+x.len)?+x.len:42,scale:Math.max(.5,Math.min(1.8,+x.scale||1)),twill:x.twill!==false};
 }
 
@@ -423,7 +442,9 @@ function statics(){
 }
 function syncPanel(){
   $('nm').value=nm(cur);
-  $('pals').innerHTML=Object.keys(PAL).map(k=>'<button class="pal" data-k="'+k+'" aria-pressed="'+(k===cur.pal)+'"><span>'+PAL[k].c.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span>'+esc(PAL[k].n[li])+'</button>').join('');
+  $('pals').innerHTML=Object.keys(PAL).map(k=>'<button class="pal" data-k="'+k+'" aria-pressed="'+(k===cur.pal)+'"><span>'+PAL[k].c.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span>'+esc(PAL[k].n[li])+'</button>').join('')
+    +'<button class="pal rnd" data-k="rand" aria-pressed="'+(cur.pal==='rand')+'"><span>'+(cur.pal==='rand'?palC(cur).map(c=>'<i style="background:'+esc(c)+'"></i>').join(''):'')+'</span><b>'+esc(tr('rndPal'))+'</b></button>';
+  $('rp').checked=RP;
   renderSett();
   $('pl').value=cur.pleats;$('plO').textContent=PLW[li](cur.pleats);
   $('sc').value=cur.scale;$('scO').textContent=Math.round(cur.scale*100)+'%';
@@ -461,12 +482,14 @@ function showPic(canvas,name){
 $('lang').onclick=e=>{const b=e.target.closest('button');if(!b)return;L=b.dataset.l;li=LS.indexOf(L);
   document.documentElement.lang={zh:'zh-CN',ja:'ja',en:'en'}[L];try{localStorage.setItem('jkskirt.lang',L)}catch(e){}
   statics();syncPanel();redraw();renderCloset();if(document.fonts)document.fonts.ready.then(redraw)};
-$('bRand').onclick=()=>setCur(newDesign(),true);
+$('bRand').onclick=()=>setCur(newDesign(RP&&rnd()<0.7?'rand':null),true);
 $('bSett').onclick=()=>{const d=clone(cur);d.sett=genSett(palC(d));d.name='';d.nk=newKey();setCur(d,true)};
 $('bUndo').onclick=()=>{if(hist.length){cur=hist.pop();syncPanel();redraw()}};
 $('bName').onclick=()=>{cur.name='';cur.nk=newKey();$('nm').value=nm(cur);redraw()};
 $('nm').oninput=e=>{cur.name=e.target.value.trim();redraw()};
-$('pals').onclick=e=>{const b=e.target.closest('.pal');if(!b)return;const d=clone(cur);d.pal=b.dataset.k;d.sett=genSett(PAL[d.pal].c);setCur(d,true)};
+$('pals').onclick=e=>{const b=e.target.closest('.pal');if(!b)return;const d=clone(cur);d.pal=b.dataset.k;
+  if(d.pal==='rand')d.cust=randPal();else delete d.cust;d.sett=genSett(palC(d));setCur(d,true)};
+$('rp').onchange=e=>{RP=e.target.checked;try{localStorage.setItem('jkskirt.randpal',RP?'1':'0')}catch(err){}};
 $('sett').oninput=e=>{const r=e.target.closest('.st');if(!r)return;const s=cur.sett[+r.dataset.s];
   if(e.target.type==='color')s.c=e.target.value;else{s.w=+e.target.value;r.querySelector('output').textContent=s.w}redraw()};
 $('sett').onclick=e=>{const b=e.target.closest('button');if(!b||cur.sett.length<=2)return;hist.push(clone(cur));cur.sett.splice(+b.closest('.st').dataset.s,1);syncPanel();redraw()};
